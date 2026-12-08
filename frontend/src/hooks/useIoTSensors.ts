@@ -10,10 +10,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getIoTTelemetryApi } from '../services/api';
 
-// Ambang yang sama dengan firmware (iot/include/config.h) dan skripsi.
+// Ambang yang sama dengan firmware (SIBI_IoT_ESP32.ino).
 export const DISTANCE_MIN_CM = 20;
 export const DISTANCE_MAX_CM = 60;
-export const LUX_THRESHOLD = 150;
+export const LUX_THRESHOLD = 50;
 
 export interface IoTSensorState {
     online: boolean;
