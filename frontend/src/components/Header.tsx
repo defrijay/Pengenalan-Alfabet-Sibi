@@ -23,6 +23,7 @@ interface HeaderProps {
     isDarkMode: boolean;
     onToggleDarkMode: () => void;
     esp32Online?: boolean;
+    showResearcherToggle?: boolean;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -30,6 +31,7 @@ export const Header: React.FC<HeaderProps> = ({
     isDarkMode,
     onToggleDarkMode,
     esp32Online = false,
+    showResearcherToggle = false,
 }) => {
     const {
         isResearcher,
@@ -113,39 +115,41 @@ export const Header: React.FC<HeaderProps> = ({
 
                 {/* Kontrol Mode, Status & Tema */}
                 <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto justify-between md:justify-end">
-                    {/* Toggle 2 posisi: Pengguna / Peneliti */}
-                    <div
-                        role="group"
-                        aria-label="Mode Aplikasi"
-                        className="flex items-center bg-zinc-100/90 dark:bg-[#18181B] p-1 rounded-lg border border-zinc-200/80 dark:border-zinc-800 gap-0.5"
-                    >
-                        <button
-                            type="button"
-                            onClick={handleSelectUserMode}
-                            aria-pressed={!isResearcher}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                                !isResearcher
-                                    ? 'bg-emerald-600 text-white shadow-sm'
-                                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-                            }`}
+                    {/* Toggle 2 posisi: Pengguna / Peneliti (disembunyikan sementara) */}
+                    {showResearcherToggle && (
+                        <div
+                            role="group"
+                            aria-label="Mode Aplikasi"
+                            className="flex items-center bg-zinc-100/90 dark:bg-[#18181B] p-1 rounded-lg border border-zinc-200/80 dark:border-zinc-800 gap-0.5"
                         >
-                            <User className="w-3.5 h-3.5" />
-                            <span>Pengguna</span>
-                        </button>
-                        <button
-                            type="button"
-                            onClick={handleSelectResearcherMode}
-                            aria-pressed={isResearcher}
-                            className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
-                                isResearcher
-                                    ? 'bg-amber-600 text-white shadow-sm'
-                                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-                            }`}
-                        >
-                            <FlaskConical className="w-3.5 h-3.5" />
-                            <span>Peneliti</span>
-                        </button>
-                    </div>
+                            <button
+                                type="button"
+                                onClick={handleSelectUserMode}
+                                aria-pressed={!isResearcher}
+                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                                    !isResearcher
+                                        ? 'bg-emerald-600 text-white shadow-sm'
+                                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                                }`}
+                            >
+                                <User className="w-3.5 h-3.5" />
+                                <span>Pengguna</span>
+                            </button>
+                            <button
+                                type="button"
+                                onClick={handleSelectResearcherMode}
+                                aria-pressed={isResearcher}
+                                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                                    isResearcher
+                                        ? 'bg-amber-600 text-white shadow-sm'
+                                        : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                                }`}
+                            >
+                                <FlaskConical className="w-3.5 h-3.5" />
+                                <span>Peneliti</span>
+                            </button>
+                        </div>
+                    )}
 
                     <div className="flex items-center gap-2">
                         {/* Badge teknis hanya muncul di Mode Peneliti */}
