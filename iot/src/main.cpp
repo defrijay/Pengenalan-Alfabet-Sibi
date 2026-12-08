@@ -139,9 +139,30 @@ static void pollAndActuate() {
                   shownId, shownLabel, shownConf, WiFi.RSSI());
 }
 
+static void handleSerialCommands() {
+    static String cmdBuf;
+    while (Serial.available() > 0) {
+        char c = (char)Serial.read();
+        if (c == '\n' || c == '\r') {
+            cmdBuf.trim();
+            if (cmdBuf == "VIB:SHORT") {
+                vibrationPulseShort();
+            } else if (cmdBuf == "VIB:LONG") {
+                vibrationPulseLong();
+            } else if (cmdBuf == "VIB:ERROR") {
+                vibrationPatternError();
+            }
+            cmdBuf = "";
+        } else if (cmdBuf.length() < 32) {
+            cmdBuf += c;
+        }
+    }
+}
+
 void loop() {
     unsigned long now = millis();
 
+    handleSerialCommands();
     vibrationUpdate();
     indicatorUpdate(distanceCm);  // menyala tetap = ideal, berkedip = di luar rentang
 

@@ -26,6 +26,7 @@ export interface IoTSensorState {
     backendError: boolean;
     usbSupported: boolean;
     connectUsb: () => Promise<void>;
+    triggerUsbVibration: (confidence: number) => Promise<void>;
 }
 
 export type DistanceStatus = 'ideal' | 'dekat' | 'jauh' | 'tidak-ada';
@@ -41,6 +42,7 @@ interface SerialPortLike {
     open(options: { baudRate: number }): Promise<void>;
     close(): Promise<void>;
     readable: ReadableStream<Uint8Array> | null;
+    writable: WritableStream<Uint8Array> | null;
 }
 
 interface NavigatorSerialLike {
@@ -252,6 +254,25 @@ export function useIoTSensors(pollMs: number = 2000): IoTSensorState {
         }
     }, [openAndReadPort]);
 
+    const triggerUsbVibration = useCallback(
+        async (confidence: number) => {
+            // Hanya kirim lewat USB bila WiFi tidak aktif (hindari getar ganda)
+            if (wifiState.online || !usbState.online) return;
+            const port = activePortRef.current;
+            if (!port?.writable) return;
+            const writer = port.writable.getWriter();
+            try {
+                const cmd = confidence >= 0.7 ? 'VIB:SHORT\n' : 'VIB:LONG\n';
+                await writer.write(new TextEncoder().encode(cmd));
+            } catch {
+                // abaikan bila port dicabut
+            } finally {
+                writer.releaseLock();
+            }
+        },
+        [wifiState.online, usbState.online]
+    );
+
     // Prioritas: WiFi/Backend bila online, fallback otomatis ke USB Web Serial bila dicolok
     if (wifiState.online) {
         return {
@@ -259,6 +280,7 @@ export function useIoTSensors(pollMs: number = 2000): IoTSensorState {
             source: 'wifi',
             usbSupported,
             connectUsb,
+            triggerUsbVibration,
         };
     }
     if (usbState.online) {
@@ -267,6 +289,7 @@ export function useIoTSensors(pollMs: number = 2000): IoTSensorState {
             source: 'usb',
             usbSupported,
             connectUsb,
+            triggerUsbVibration,
         };
     }
     return {
@@ -274,5 +297,6 @@ export function useIoTSensors(pollMs: number = 2000): IoTSensorState {
         source: 'none',
         usbSupported,
         connectUsb,
+        triggerUsbVibration,
     };
 }
