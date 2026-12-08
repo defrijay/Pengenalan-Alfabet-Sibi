@@ -20,6 +20,10 @@ class Settings(BaseSettings):
 
     cors_origins: str = "http://localhost:5173,http://localhost:3000"
 
+    lab_token: str = ""
+    device_token: str = ""
+    maintenance_mode: bool = False
+
     @property
     def sync_database_url(self) -> str:
         """Menjamin kompatibilitas URL PostgreSQL di cloud (mis. Railway menyediakan 'postgres://')."""

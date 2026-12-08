@@ -1,27 +1,21 @@
 // light_sensor.h
-// Modul sensor intensitas cahaya sekitar (LDR/ADC) dan kendali otomatis LED bantu
+// Sensor cahaya LDR (ADC1) dengan kalibrasi ADC -> lux (interpolasi linear) dan LED bantu.
 #pragma once
 
 #include <Arduino.h>
 
-/**
- * Inisialisasi pin analog sensor cahaya dan pin digital LED bantu penerang.
- */
 void lightSensorInit();
 
-/**
- * Membaca intensitas cahaya sekitar dan mengonversinya ke perkiraan nilai Lux.
- */
+/** Rata-rata 16 pembacaan ADC mentah (0-4095). */
+float lightSensorReadAdc();
+
+/** Estimasi lux dari ADC memakai tabel kalibrasi LUX_CAL_* di config.h. */
 float lightSensorReadLux();
 
-/**
- * Mengontrol status LED bantu secara manual.
- */
+/** Konversi ADC -> lux (dipakai bersama pembacaan ADC mentah). */
+float lightSensorAdcToLux(float adc);
+
 void lightSensorSetHelperLed(bool on);
 
-/**
- * Memeriksa intensitas cahaya dan secara otomatis mengaktifkan LED bantu
- * jika lux < LUX_THRESHOLD untuk menjamin kondisi pengambilan gambar.
- * Mengembalikan true jika LED bantu menyala.
- */
-bool lightSensorAutoUpdate();
+/** Nyalakan LED bantu bila lux < LUX_THRESHOLD. Mengembalikan true bila menyala. */
+bool lightSensorApplyHelper(float lux);

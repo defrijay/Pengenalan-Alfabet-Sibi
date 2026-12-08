@@ -61,13 +61,30 @@ export const MetricsPanel: React.FC<MetricsPanelProps> = ({
                 <div className="px-2.5 flex items-center gap-1.5">
                     <span className="text-zinc-500 uppercase text-[10px]">LUX</span>
                     <span className="font-semibold text-zinc-200">
-                        {isCameraActive ? `${spatial.lux}` : '0'}
+                        {isCameraActive && spatial.lux != null ? `${Math.round(spatial.lux)}` : '-'}
                     </span>
                 </div>
                 <div className="px-2.5 flex items-center gap-1.5">
                     <span className="text-zinc-500 uppercase text-[10px]">DIST</span>
                     <span className={`font-semibold ${getScaleColor(spatial.handScale)}`}>
                         {isCameraActive ? spatial.handScale : '-'}
+                        {isCameraActive && (
+                            <span className="text-zinc-400 font-normal ml-1">
+                                (
+                                {spatial.distanceCm != null && spatial.distanceCm >= 0
+                                    ? `${spatial.distanceCm.toFixed(1).replace('.', ',')}cm`
+                                    : '- cm'}
+                                )
+                            </span>
+                        )}
+                    </span>
+                </div>
+                <div className="px-2.5 flex items-center gap-1.5">
+                    <span className="text-zinc-500 uppercase text-[10px]">ESP32</span>
+                    <span
+                        className={`font-semibold ${spatial.iotOnline ? 'text-emerald-400' : 'text-zinc-500'}`}
+                    >
+                        {spatial.iotOnline ? 'ON' : 'OFF'}
                     </span>
                 </div>
                 <div className="pl-2.5 flex items-center gap-1.5">

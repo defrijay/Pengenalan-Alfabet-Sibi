@@ -1,21 +1,13 @@
 // ultrasonic.h
-// Modul sensor HC-SR04 untuk panduan jarak tangan ke kamera
+// Sensor HC-SR04 untuk panduan jarak tangan ke kamera.
 #pragma once
 
 #include <Arduino.h>
 
-/**
- * Inisialisasi pin Trigger dan Echo untuk sensor ultrasonik HC-SR04.
- */
 void ultrasonicInit();
 
-/**
- * Membaca jarak objek (tangan) dalam satuan sentimeter (cm).
- * Mengembalikan nilai jarak dalam cm, atau -1.0 jika pembacaan timeout.
- */
+/** Jarak dalam cm, atau -1.0 bila tidak ada gema (timeout 30 ms). */
 float ultrasonicReadDistanceCm();
 
-/**
- * Mengevaluasi apakah posisi tangan berada dalam rentang ideal capture (20 - 60 cm).
- */
-bool ultrasonicIsDistanceIdeal();
+/** true bila jarak di rentang ideal (DISTANCE_MIN_CM - DISTANCE_MAX_CM). */
+bool ultrasonicIsIdeal(float distanceCm);

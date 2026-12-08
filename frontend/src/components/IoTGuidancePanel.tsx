@@ -1,0 +1,87 @@
+/**
+ * components/IoTGuidancePanel.tsx
+ * Panduan layar berbasis sensor NYATA modul ESP32: jarak tangan (HC-SR04) dan cahaya (LDR)
+ * terhadap ambang 20-60 cm dan 150 lx. Menampilkan status offline bila ESP32 tidak terhubung.
+ */
+
+import React from 'react';
+import { Radio } from 'lucide-react';
+import {
+    classifyDistance,
+    DISTANCE_MAX_CM,
+    DISTANCE_MIN_CM,
+    LUX_THRESHOLD,
+    type IoTSensorState,
+} from '../hooks/useIoTSensors';
+
+interface IoTGuidancePanelProps {
+    iot: IoTSensorState;
+}
+
+const DIST_LABEL = {
+    ideal: { text: 'Ideal', cls: 'text-emerald-500' },
+    dekat: { text: 'Terlalu dekat, mundurkan tangan', cls: 'text-amber-500' },
+    jauh: { text: 'Terlalu jauh, dekatkan tangan', cls: 'text-amber-500' },
+    'tidak-ada': { text: 'Tidak ada pantulan', cls: 'text-zinc-500' },
+} as const;
+
+export const IoTGuidancePanel: React.FC<IoTGuidancePanelProps> = ({ iot }) => {
+    const dist = DIST_LABEL[classifyDistance(iot.distanceCm)];
+    const luxLow = iot.lux != null && iot.lux < LUX_THRESHOLD;
+
+    return (
+        <div className="bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 shadow-[0_1px_2px_rgba(0,0,0,0.04)]">
+            <div className="flex items-center justify-between mb-3">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-zinc-500 flex items-center gap-1.5">
+                    <Radio className="w-3.5 h-3.5" />
+                    Panduan Modul ESP32
+                </h3>
+                <span
+                    className={`text-[10px] font-mono px-2 py-0.5 rounded-full border ${
+                        iot.online
+                            ? 'text-emerald-500 border-emerald-500/40 bg-emerald-500/10'
+                            : 'text-zinc-500 border-zinc-500/40 bg-zinc-500/10'
+                    }`}
+                >
+                    {iot.online ? 'ONLINE' : iot.backendError ? 'BACKEND ERROR' : 'OFFLINE'}
+                </span>
+            </div>
+
+            {iot.online ? (
+                <dl className="space-y-2 text-sm">
+                    <div className="flex justify-between gap-3">
+                        <dt className="text-zinc-500">Jarak tangan</dt>
+                        <dd className="font-mono tabular-nums text-right">
+                            {iot.distanceCm != null ? `${iot.distanceCm.toFixed(1)} cm` : '-'}
+                            <span className={`block text-[11px] ${dist.cls}`}>{dist.text}</span>
+                        </dd>
+                    </div>
+                    <div className="flex justify-between gap-3">
+                        <dt className="text-zinc-500">Cahaya</dt>
+                        <dd className="font-mono tabular-nums text-right">
+                            {iot.lux != null ? `${Math.round(iot.lux)} lx` : '-'}
+                            <span
+                                className={`block text-[11px] ${luxLow ? 'text-amber-500' : 'text-emerald-500'}`}
+                            >
+                                {iot.lux == null
+                                    ? ''
+                                    : luxLow
+                                      ? 'Redup, LED bantu menyala'
+                                      : 'Cukup terang'}
+                            </span>
+                        </dd>
+                    </div>
+                </dl>
+            ) : (
+                <p className="text-xs text-zinc-500 leading-relaxed">
+                    ESP32 belum terhubung. Nyalakan modul dan pastikan WiFi serta URL backend di firmware
+                    benar. Nilai jarak dan cahaya tidak ditampilkan selama modul offline.
+                </p>
+            )}
+
+            <p className="mt-3 text-[10px] text-zinc-500">
+                Rentang ideal: {DISTANCE_MIN_CM}–{DISTANCE_MAX_CM} cm, cahaya ≥ {LUX_THRESHOLD} lx.
+            </p>
+        </div>
+    );
+};

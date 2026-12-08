@@ -18,7 +18,9 @@ export interface PerformanceMetrics {
 }
 
 export interface SpatialMetrics {
-    lux: number;
+    lux: number | null;          // dari LDR ESP32; null bila modul offline
+    distanceCm: number | null;   // dari HC-SR04 ESP32; null bila modul offline
+    iotOnline: boolean;
     handScale: HandScaleType;
     frameBuffer: number;
 }
@@ -81,7 +83,6 @@ export interface IoTTelemetryRequestPayload {
     target_letter?: string | null;
     predicted_letter?: string | null;
     confidence?: number | null;
-    speaker_output?: string | null;
     vibration_pattern?: string | null;
     is_output_matched?: boolean | null;
     api_latency_ms?: number | null;
@@ -100,6 +101,7 @@ export interface IoTDashboardResponse {
     last_seen_at?: string | null;
     latest_distance_cm?: number | null;
     latest_lux?: number | null;
+    latest_rssi_dbm?: number | null;
     helper_led_status?: string | null;
     avg_api_latency_ms: number;
     avg_wifi_latency_ms: number;
@@ -111,8 +113,11 @@ export interface IoTDashboardResponse {
 export interface LatestPredictionResponse {
     translation_id?: number | null;
     predicted_class?: string | null;
+    label?: string | null;
     confidence?: number | null;
+    confidence_pct?: number | null;
     created_at?: string | null;
+    age_seconds?: number | null;
 }
 
 export interface SessionStartResponse {

@@ -32,8 +32,7 @@ float ultrasonicReadDistanceCm() {
     return distanceCm;
 }
 
-bool ultrasonicIsDistanceIdeal() {
-    float d = ultrasonicReadDistanceCm();
-    if (d < 0) return false;
-    return (d >= DISTANCE_MIN_CM && d <= DISTANCE_MAX_CM);
+bool ultrasonicIsIdeal(float distanceCm) {
+    if (distanceCm < 0) return false;
+    return (distanceCm >= DISTANCE_MIN_CM && distanceCm <= DISTANCE_MAX_CM);
 }

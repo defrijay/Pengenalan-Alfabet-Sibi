@@ -7,13 +7,19 @@ from sqlalchemy import (
     DateTime,
     Float,
     ForeignKey,
+    Index,
     Integer,
+    JSON,
     String,
+    Text,
+    text,
 )
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import relationship
 
 from app.db.database import Base
+
+JSONType = JSON().with_variant(JSONB(), "postgresql")
 
 
 class Session(Base):
@@ -71,6 +77,9 @@ class Translation(Base):
     memory_mb = Column(Integer, nullable=True)
     lux = Column(Integer, nullable=True)
     hand_scale = Column(String(10), nullable=True)  # "Jauh" | "Ideal" | "Dekat"
+    inference_ms = Column(Float, nullable=True)
+    req_bytes = Column(Integer, nullable=True)
+    resp_bytes = Column(Integer, nullable=True)
 
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
 
@@ -98,7 +107,7 @@ class Feedback(Base):
 
 
 class IoTTelemetry(Base):
-    """Rekaman pengujian modul IoT ESP32 (sensor jarak, cahaya, speaker, motor getar, dan latensi fisik)."""
+    """Rekaman pengujian modul IoT ESP32 (sensor jarak, cahaya, LED, motor getar, dan latensi fisik)."""
 
     __tablename__ = "iot_telemetry"
 
@@ -130,4 +139,128 @@ class IoTTelemetry(Base):
     actuation_latency_ms = Column(Float, nullable=True)
     total_e2e_ms = Column(Float, nullable=True)
 
+    # FASE 0: penanda simulasi & telemetri rinci ESP32
+    is_simulated = Column(Boolean, default=False, nullable=False)
+    adc_raw = Column(Integer, nullable=True)
+    rssi_dbm = Column(Integer, nullable=True)
+    t0_ms = Column(Float, nullable=True)
+    t1_ms = Column(Float, nullable=True)
+    t2_ms = Column(Float, nullable=True)
+    t3_ms = Column(Float, nullable=True)
+    route = Column(String(16), nullable=True)  # 'cloud' | 'lokal'
+    run_id = Column(UUID(as_uuid=True), nullable=True)
+
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+class ExperimentRun(Base):
+    """Sesi eksperimen Bab 4 yang dibuat dari Lab Pengujian."""
+
+    __tablename__ = "experiment_runs"
+
+    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    kind = Column(String(32), nullable=False)  # output,jarak,cahaya,latensi,keandalan,payload,panduan,ambang
+    label = Column(String(128), nullable=False)
+    subject = Column(String(64), nullable=True)
+    notes = Column(Text, nullable=True)
+    started_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    ended_at = Column(DateTime, nullable=True)
+
+    samples = relationship(
+        "ExperimentSample", back_populates="run", cascade="all, delete-orphan"
+    )
+
+
+class ExperimentSample(Base):
+    """Satu baris sampel mentah untuk sesi eksperimen."""
+
+    __tablename__ = "experiment_samples"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    run_id = Column(UUID(as_uuid=True), ForeignKey("experiment_runs.id"), nullable=False)
+    seq = Column(Integer, nullable=False)
+    payload = Column(JSONType, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+    run = relationship("ExperimentRun", back_populates="samples")
+
+
+class BenchmarkRun(Base):
+    """Ringkasan hasil benchmark jalur (script, esp32, browser) untuk Tabel 4.11, 4.13, 4.14."""
+
+    __tablename__ = "benchmark_runs"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    route = Column(String(32), nullable=False)
+    n = Column(Integer, nullable=False)
+    mean_e2e_ms = Column(Float, nullable=True)
+    p50_ms = Column(Float, nullable=True)
+    p95_ms = Column(Float, nullable=True)
+    mean_infer_ms = Column(Float, nullable=True)
+    p5_infer_ms = Column(Float, nullable=True)
+    p95_infer_ms = Column(Float, nullable=True)
+    source = Column(String(16), nullable=False)  # script | esp32 | browser
+    raw_csv_path = Column(String(255), nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+class ReliabilityEvent(Base):
+    """Peristiwa uji keandalan ESP32 (S1, S2, S3) untuk Tabel 4.16."""
+
+    __tablename__ = "reliability_events"
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    run_id = Column(UUID(as_uuid=True), nullable=True)
+    scenario = Column(String(8), nullable=False)  # S1 | S2 | S3
+    seq = Column(Integer, nullable=False)
+    outcome = Column(String(16), nullable=False)  # ok|timeout|http_error|json_error|wifi_down
+    http_code = Column(Integer, nullable=True)
+    rssi_dbm = Column(Integer, nullable=True)
+    error_pattern_played = Column(Boolean, nullable=True)
+    ready_after_ms = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+
+
+class PanduanSample(Base):
+    """Sampel eksperimen pengaruh panduan (Tabel 4.17-4.18) dan karakterisasi ambang (Tabel 4.19)."""
+
+    __tablename__ = "panduan_samples"
+    __table_args__ = (
+        Index(
+            "uq_panduan_non_ambang",
+            "run_id",
+            "condition",
+            "letter",
+            "rep",
+            unique=True,
+            postgresql_where=text("condition != 'ambang' AND is_deleted = false"),
+            sqlite_where=text("condition != 'ambang' AND is_deleted = 0"),
+        ),
+        Index(
+            "uq_panduan_ambang",
+            "run_id",
+            "distance_ref_cm",
+            "lux_level",
+            "letter",
+            "rep",
+            unique=True,
+            postgresql_where=text("condition = 'ambang' AND is_deleted = false"),
+            sqlite_where=text("condition = 'ambang' AND is_deleted = 0"),
+        ),
+    )
+
+    id = Column(Integer, primary_key=True, autoincrement=True)
+    run_id = Column(UUID(as_uuid=True), nullable=False)
+    condition = Column(String(16), nullable=False)  # tanpa | layar | iot | ambang
+    letter = Column(String(1), nullable=False)
+    rep = Column(Integer, nullable=False)
+    lux_ref = Column(Float, nullable=True)
+    distance_sensor_cm = Column(Float, nullable=True)
+    distance_ref_cm = Column(Float, nullable=True)
+    lux_level = Column(String(32), nullable=True)
+    detected = Column(Boolean, nullable=False)
+    predicted = Column(String(1), nullable=True)
+    confidence = Column(Float, nullable=True)
+    translation_id = Column(Integer, ForeignKey("translations.id"), nullable=True)
+    is_deleted = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow, nullable=False)

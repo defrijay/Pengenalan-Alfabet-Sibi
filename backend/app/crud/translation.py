@@ -43,6 +43,9 @@ def log_translation(
     memory_mb: int | None = None,
     lux: int | None = None,
     hand_scale: str | None = None,
+    inference_ms: float | None = None,
+    req_bytes: int | None = None,
+    resp_bytes: int | None = None,
 ) -> models.Translation:
     # Jamin session_id sudah terdaftar agar tidak terjadi pelanggaran Foreign Key
     session = db.query(models.Session).filter(models.Session.id == session_id).first()
@@ -61,6 +64,9 @@ def log_translation(
         memory_mb=memory_mb,
         lux=lux,
         hand_scale=hand_scale,
+        inference_ms=inference_ms,
+        req_bytes=req_bytes,
+        resp_bytes=resp_bytes,
     )
     db.add(translation)
     db.commit()
@@ -145,14 +151,39 @@ def log_iot_telemetry(
 
 
 def get_iot_telemetry_logs(
-    db: DBSession, limit: int = 100
+    db: DBSession, limit: int = 100, hide_simulated: bool = True
 ) -> list[models.IoTTelemetry]:
+    query = db.query(models.IoTTelemetry)
+    if hide_simulated:
+        query = query.filter(models.IoTTelemetry.is_simulated.is_(False))
     return (
-        db.query(models.IoTTelemetry)
-        .order_by(models.IoTTelemetry.created_at.desc())
+        query.order_by(models.IoTTelemetry.created_at.desc())
         .limit(limit)
         .all()
     )
+
+
+def create_experiment_run(
+    db: DBSession,
+    kind: str,
+    label: str,
+    subject: str | None = None,
+    notes: str | None = None,
+) -> models.ExperimentRun:
+    run = models.ExperimentRun(kind=kind, label=label, subject=subject, notes=notes)
+    db.add(run)
+    db.commit()
+    db.refresh(run)
+    return run
+
+
+def list_experiment_runs(
+    db: DBSession, kind: str | None = None, limit: int = 100
+) -> list[models.ExperimentRun]:
+    query = db.query(models.ExperimentRun)
+    if kind:
+        query = query.filter(models.ExperimentRun.kind == kind)
+    return query.order_by(models.ExperimentRun.started_at.desc()).limit(limit).all()
 
 
 def clear_iot_telemetry_logs(db: DBSession) -> int:

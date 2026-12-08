@@ -17,6 +17,35 @@ import type {
 } from '../types';
 
 export const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000';
+export const LAB_TOKEN_STORAGE_KEY = 'sibi_lab_token';
+
+function getLabAuthHeaders(): Record<string, string> {
+    const token = typeof window !== 'undefined' ? window.sessionStorage.getItem(LAB_TOKEN_STORAGE_KEY) : null;
+    return token ? { 'X-Lab-Token': token } : {};
+}
+
+/**
+ * Memverifikasi X-Lab-Token ke backend sebelum masuk Mode Peneliti.
+ */
+export async function verifyLabTokenApi(token: string): Promise<{ ok: boolean; status: number; message?: string }> {
+    const res = await fetch(`${API_BASE_URL}/lab/verify`, {
+        method: 'GET',
+        headers: { 'X-Lab-Token': token },
+    });
+    if (res.ok) {
+        return { ok: true, status: res.status };
+    }
+    let detail = res.status === 403 ? 'Mode peneliti belum diaktifkan di server' : 'Token tidak valid';
+    try {
+        const body = await res.json();
+        if (typeof body?.detail === 'string' && body.detail.trim()) {
+            detail = body.detail;
+        }
+    } catch {
+        // abaikan bila body bukan JSON
+    }
+    return { ok: false, status: res.status, message: detail };
+}
 
 /**
  * Memulai sesi translasi baru di backend.
@@ -124,7 +153,10 @@ export async function clearMonitoringLogsApi(
     const url = sessionId
         ? `${API_BASE_URL}/logs?session_id=${sessionId}`
         : `${API_BASE_URL}/logs`;
-    const res = await fetch(url, { method: 'DELETE' });
+    const res = await fetch(url, {
+        method: 'DELETE',
+        headers: getLabAuthHeaders(),
+    });
     if (!res.ok) {
         throw new Error(`Gagal menghapus log monitoring: HTTP ${res.status}`);
     }
@@ -134,8 +166,13 @@ export async function clearMonitoringLogsApi(
 /**
  * Mengambil data telemetri dan pengujian modul IoT ESP32 (Tabel 4.16, 4.17, 4.18).
  */
-export async function getIoTTelemetryApi(limit: number = 100): Promise<IoTDashboardResponse> {
-    const res = await fetch(`${API_BASE_URL}/iot/telemetry?limit=${limit}`);
+export async function getIoTTelemetryApi(
+    limit: number = 100,
+    hideSimulated: boolean = true
+): Promise<IoTDashboardResponse> {
+    const res = await fetch(
+        `${API_BASE_URL}/iot/telemetry?limit=${limit}&hide_simulated=${hideSimulated}`
+    );
     if (!res.ok) {
         throw new Error(`Gagal memuat telemetri IoT: HTTP ${res.status}`);
     }
@@ -163,7 +200,10 @@ export async function postIoTTelemetryApi(
  * Menghapus seluruh rekaman telemetri pengujian IoT.
  */
 export async function clearIoTTelemetryApi(): Promise<{ status: string; deleted_count: number }> {
-    const res = await fetch(`${API_BASE_URL}/iot/telemetry`, { method: 'DELETE' });
+    const res = await fetch(`${API_BASE_URL}/iot/telemetry`, {
+        method: 'DELETE',
+        headers: getLabAuthHeaders(),
+    });
     if (!res.ok) {
         throw new Error(`Gagal menghapus telemetri IoT: HTTP ${res.status}`);
     }

@@ -17,6 +17,7 @@ interface CameraFeedProps {
     confidence: number;
     performance: PerformanceMetrics;
     spatial: SpatialMetrics;
+    showTechnicalHud?: boolean;
 }
 
 export const CameraFeed: React.FC<CameraFeedProps> = ({
@@ -27,6 +28,7 @@ export const CameraFeed: React.FC<CameraFeedProps> = ({
     confidence,
     performance,
     spatial,
+    showTechnicalHud = false,
 }) => {
     return (
         <div className="relative aspect-video bg-[#09090B] rounded-xl overflow-hidden flex items-center justify-center w-full border border-zinc-200 dark:border-zinc-800 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex-1 bg-tech-grid">
@@ -119,14 +121,16 @@ export const CameraFeed: React.FC<CameraFeedProps> = ({
                 </div>
             )}
 
-            {/* HUD Telemetri Kiri Atas */}
-            <MetricsPanel
-                isCameraActive={isCameraActive}
-                currentSign={currentSign}
-                confidence={confidence}
-                performance={performance}
-                spatial={spatial}
-            />
+            {/* HUD Telemetri Kiri Atas (hanya Mode Peneliti) */}
+            {showTechnicalHud && (
+                <MetricsPanel
+                    isCameraActive={isCameraActive}
+                    currentSign={currentSign}
+                    confidence={confidence}
+                    performance={performance}
+                    spatial={spatial}
+                />
+            )}
 
             {/* Status Akuisisi Kanan Bawah */}
             {isCameraActive && (
