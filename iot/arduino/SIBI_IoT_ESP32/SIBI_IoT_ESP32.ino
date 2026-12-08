@@ -58,6 +58,12 @@ bool  helperLedOn   = false;
 bool  distOutOfRng  = false;
 LedMode ledMode     = LED_AUTO;
 
+// Filter median 3 sampel + debounce 3 siklus (~600ms) agar LED indikator jarak tidak kedip-kedip
+float distHist[3]      = { -1.0f, -1.0f, -1.0f };
+int   distHistIdx      = 0;
+bool  lastRawOutOfRng  = false;
+int   distStableCount  = 0;
+
 unsigned long lastSensorMs    = 0;
 unsigned long lastSerialLogMs = 0;
 unsigned long lastPollMs      = 0;
@@ -130,8 +136,33 @@ float adcToLux(int adc) {
   return LUX_CAL_LUX[LUX_CAL_N - 1];
 }
 
+float median3(float a, float b, float c) {
+  if (a > b) { float t = a; a = b; b = t; }
+  if (b > c) { float t = b; b = c; c = t; }
+  if (a > b) { float t = a; a = b; b = t; }
+  return b;
+}
+
 void updateSensors() {
-  distanceCm = measureDistanceCm();
+  float rawDist = measureDistanceCm();
+  distHist[distHistIdx] = rawDist;
+  distHistIdx = (distHistIdx + 1) % 3;
+
+  // Abaikan glitch 1x (-1) dengan mengambil median 3 bacaan terakhir
+  float valid[3];
+  int validCount = 0;
+  for (int i = 0; i < 3; i++) {
+    if (distHist[i] >= 0.0f) valid[validCount++] = distHist[i];
+  }
+  if (validCount == 3) {
+    distanceCm = median3(valid[0], valid[1], valid[2]);
+  } else if (validCount == 2) {
+    distanceCm = (valid[0] + valid[1]) * 0.5f;
+  } else if (validCount == 1) {
+    distanceCm = valid[0];
+  } else {
+    distanceCm = -1.0f;
+  }
 
   long adcSum = 0;
   for (int i = 0; i < 10; i++) {
@@ -154,8 +185,17 @@ void updateSensors() {
   }
   digitalWrite(PIN_LED_BANTU, helperLedOn ? HIGH : LOW);
 
-  // LED indikator jarak nyala saat jarak terukur di luar 20-60 cm
-  distOutOfRng = (distanceCm >= 0.0f && (distanceCm < DIST_MIN_CM || distanceCm > DIST_MAX_CM));
+  // LED indikator jarak dengan debounce 3 siklus (~600ms) agar tidak nyala-mati terus
+  bool rawOut = (distanceCm >= 0.0f && (distanceCm < DIST_MIN_CM || distanceCm > DIST_MAX_CM));
+  if (rawOut == lastRawOutOfRng) {
+    if (distStableCount < 3) distStableCount++;
+  } else {
+    lastRawOutOfRng = rawOut;
+    distStableCount = 1;
+  }
+  if (distStableCount >= 3) {
+    distOutOfRng = rawOut;
+  }
   digitalWrite(PIN_LED_IND, distOutOfRng ? HIGH : LOW);
 }
 

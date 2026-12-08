@@ -126,7 +126,10 @@ export const App: React.FC = () => {
             setCurrentSign(data.predicted_class);
             setConfidence(data.confidence);
             setTranslationHistory((prev) => prev + data.predicted_class);
-            iot.triggerUsbVibration(data.confidence);
+            // Getar hanya bila jarak HC-SR04 berada di rentang Ideal (20-60 cm), tanpa melihat lux
+            if (classifyDistance(spatialRef.current.distanceCm) === 'ideal') {
+                iot.triggerUsbVibration(data.confidence);
+            }
             setPerformance((prev) => ({
                 ...prev,
                 latency: rttMs,
