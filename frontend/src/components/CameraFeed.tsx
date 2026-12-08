@@ -18,6 +18,7 @@ interface CameraFeedProps {
     performance: PerformanceMetrics;
     spatial: SpatialMetrics;
     showTechnicalHud?: boolean;
+    showRoiOverlay?: boolean;
 }
 
 export const CameraFeed: React.FC<CameraFeedProps> = ({
@@ -29,6 +30,7 @@ export const CameraFeed: React.FC<CameraFeedProps> = ({
     performance,
     spatial,
     showTechnicalHud = false,
+    showRoiOverlay = false,
 }) => {
     return (
         <div className="relative aspect-video bg-[#09090B] rounded-xl overflow-hidden flex items-center justify-center w-full border border-zinc-200 dark:border-zinc-800 shadow-[0_1px_2px_rgba(0,0,0,0.04)] flex-1 bg-tech-grid">
@@ -54,8 +56,8 @@ export const CameraFeed: React.FC<CameraFeedProps> = ({
                 </div>
             )}
 
-            {/* Overlay Dua Kotak ROI Teknis (Posisi Badan & Area Isyarat Tangan) */}
-            {isCameraActive && (
+            {/* Overlay Dua Kotak ROI Teknis (Posisi Badan & Area Isyarat Tangan) — disembunyikan sementara */}
+            {isCameraActive && showRoiOverlay && (
                 <div className="absolute inset-0 pointer-events-none flex flex-row items-center justify-center p-3 sm:p-8 z-10 gap-3 sm:gap-10">
                     {/* ROI Kiri: Posisi Badan */}
                     <div className="w-[45%] sm:w-[54%] h-[80%] sm:h-[88%] border border-dashed border-zinc-400/40 rounded-lg flex flex-col items-center justify-center relative bg-zinc-950/10">
