@@ -6,6 +6,7 @@
 
 import React from 'react';
 import type { PerformanceMetrics, SpatialMetrics } from '../types';
+import { classifyDistance } from '../hooks/useIoTSensors';
 
 interface MetricsPanelProps {
     isCameraActive: boolean;
@@ -36,6 +37,21 @@ export const MetricsPanel: React.FC<MetricsPanelProps> = ({
         return 'text-zinc-400';
     };
 
+    const hasRealDistance =
+        isCameraActive &&
+        spatial.iotOnline &&
+        spatial.distanceCm != null &&
+        spatial.distanceCm >= 0;
+    const distStatus = hasRealDistance ? classifyDistance(spatial.distanceCm) : 'tidak-ada';
+    const distLabel =
+        distStatus === 'ideal'
+            ? 'Ideal'
+            : distStatus === 'dekat'
+              ? 'Dekat'
+              : distStatus === 'jauh'
+                ? 'Jauh'
+                : '-';
+
     return (
         <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 pointer-events-none flex flex-col gap-1.5">
             {/* Baris HUD Telemetri Utama */}
@@ -61,20 +77,18 @@ export const MetricsPanel: React.FC<MetricsPanelProps> = ({
                 <div className="px-2.5 flex items-center gap-1.5">
                     <span className="text-zinc-500 uppercase text-[10px]">LUX</span>
                     <span className="font-semibold text-zinc-200">
-                        {isCameraActive && spatial.lux != null ? `${Math.round(spatial.lux)}` : '-'}
+                        {isCameraActive && spatial.iotOnline && spatial.lux != null
+                            ? `${Math.round(spatial.lux)}`
+                            : '-'}
                     </span>
                 </div>
                 <div className="px-2.5 flex items-center gap-1.5">
                     <span className="text-zinc-500 uppercase text-[10px]">DIST</span>
-                    <span className={`font-semibold ${getScaleColor(spatial.handScale)}`}>
-                        {isCameraActive ? spatial.handScale : '-'}
-                        {isCameraActive && (
+                    <span className={`font-semibold ${getScaleColor(distLabel)}`}>
+                        {distLabel}
+                        {hasRealDistance && spatial.distanceCm != null && (
                             <span className="text-zinc-400 font-normal ml-1">
-                                (
-                                {spatial.distanceCm != null && spatial.distanceCm >= 0
-                                    ? `${spatial.distanceCm.toFixed(1).replace('.', ',')}cm`
-                                    : '- cm'}
-                                )
+                                ({spatial.distanceCm.toFixed(1).replace('.', ',')}cm)
                             </span>
                         )}
                     </span>
