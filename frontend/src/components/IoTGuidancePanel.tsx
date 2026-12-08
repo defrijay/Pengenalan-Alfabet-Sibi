@@ -81,7 +81,7 @@ export const IoTGuidancePanel: React.FC<IoTGuidancePanelProps> = ({ iot }) => {
                         <div className="flex items-center justify-between gap-3 pt-1">
                             <dt className="text-zinc-500 text-xs">LED Bantu</dt>
                             <dd className="inline-flex rounded-md border border-zinc-200 dark:border-zinc-800 p-0.5 bg-zinc-100 dark:bg-zinc-900">
-                                {(['auto', 'on', 'off'] as const).map((mode) => (
+                                {(['on', 'off'] as const).map((mode) => (
                                     <button
                                         key={mode}
                                         type="button"
