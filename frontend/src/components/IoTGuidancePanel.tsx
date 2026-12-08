@@ -5,7 +5,7 @@
  */
 
 import React from 'react';
-import { Radio } from 'lucide-react';
+import { Radio, Usb } from 'lucide-react';
 import {
     classifyDistance,
     DISTANCE_MAX_CM,
@@ -43,7 +43,13 @@ export const IoTGuidancePanel: React.FC<IoTGuidancePanelProps> = ({ iot }) => {
                             : 'text-zinc-500 border-zinc-500/40 bg-zinc-500/10'
                     }`}
                 >
-                    {iot.online ? 'ONLINE' : iot.backendError ? 'BACKEND ERROR' : 'OFFLINE'}
+                    {iot.online
+                        ? iot.source === 'usb'
+                            ? 'ONLINE (USB)'
+                            : 'ONLINE (WiFi)'
+                        : iot.backendError
+                          ? 'BACKEND ERROR'
+                          : 'OFFLINE'}
                 </span>
             </div>
 
@@ -73,10 +79,22 @@ export const IoTGuidancePanel: React.FC<IoTGuidancePanelProps> = ({ iot }) => {
                     </div>
                 </dl>
             ) : (
-                <p className="text-xs text-zinc-500 leading-relaxed">
-                    ESP32 belum terhubung. Nyalakan modul dan pastikan WiFi serta URL backend di firmware
-                    benar. Nilai jarak dan cahaya tidak ditampilkan selama modul offline.
-                </p>
+                <div className="space-y-2.5">
+                    <p className="text-xs text-zinc-500 leading-relaxed">
+                        ESP32 belum terhubung. Colok USB atau nyalakan WiFi modul ESP32 untuk
+                        membaca jarak dan cahaya nyata.
+                    </p>
+                    {iot.usbSupported && (
+                        <button
+                            type="button"
+                            onClick={iot.connectUsb}
+                            className="w-full inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 hover:bg-zinc-800 dark:hover:bg-zinc-200 transition-colors cursor-pointer"
+                        >
+                            <Usb className="w-3.5 h-3.5" />
+                            <span>Hubungkan USB ESP32 (Otomatis Setelahnya)</span>
+                        </button>
+                    )}
+                </div>
             )}
 
             <p className="mt-3 text-[10px] text-zinc-500">
