@@ -77,6 +77,27 @@ export const IoTGuidancePanel: React.FC<IoTGuidancePanelProps> = ({ iot }) => {
                             </span>
                         </dd>
                     </div>
+                    {iot.source === 'usb' && (
+                        <div className="flex items-center justify-between gap-3 pt-1">
+                            <dt className="text-zinc-500 text-xs">LED Bantu</dt>
+                            <dd className="inline-flex rounded-md border border-zinc-200 dark:border-zinc-800 p-0.5 bg-zinc-100 dark:bg-zinc-900">
+                                {(['auto', 'on', 'off'] as const).map((mode) => (
+                                    <button
+                                        key={mode}
+                                        type="button"
+                                        onClick={() => iot.setUsbLedMode(mode)}
+                                        className={`px-2 py-0.5 text-[10px] font-mono uppercase rounded transition-colors cursor-pointer ${
+                                            iot.ledMode === mode
+                                                ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 font-semibold'
+                                                : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100'
+                                        }`}
+                                    >
+                                        {mode}
+                                    </button>
+                                ))}
+                            </dd>
+                        </div>
+                    )}
                 </dl>
             ) : (
                 <div className="space-y-2.5">

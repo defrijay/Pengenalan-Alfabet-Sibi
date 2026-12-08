@@ -15,6 +15,8 @@ export const DISTANCE_MIN_CM = 20;
 export const DISTANCE_MAX_CM = 60;
 export const LUX_THRESHOLD = 50;
 
+export type LedControlMode = 'auto' | 'on' | 'off';
+
 export interface IoTSensorState {
     online: boolean;
     source: 'wifi' | 'usb' | 'none';
@@ -25,8 +27,10 @@ export interface IoTSensorState {
     lastSeenAt: string | null;
     backendError: boolean;
     usbSupported: boolean;
+    ledMode: LedControlMode;
     connectUsb: () => Promise<void>;
     triggerUsbVibration: (confidence: number) => Promise<void>;
+    setUsbLedMode: (mode: LedControlMode) => Promise<void>;
 }
 
 export type DistanceStatus = 'ideal' | 'dekat' | 'jauh' | 'tidak-ada';
@@ -123,6 +127,7 @@ const EMPTY_SNAP: RawSensorSnapshot = {
 export function useIoTSensors(pollMs: number = 2000): IoTSensorState {
     const [wifiState, setWifiState] = useState<RawSensorSnapshot>(EMPTY_SNAP);
     const [usbState, setUsbState] = useState<RawSensorSnapshot>(EMPTY_SNAP);
+    const [ledMode, setLedMode] = useState<LedControlMode>('auto');
     const activePortRef = useRef<SerialPortLike | null>(null);
     const readerRef = useRef<ReadableStreamDefaultReader<Uint8Array> | null>(null);
     const usbSupported = getWebSerial() !== null;
@@ -273,14 +278,31 @@ export function useIoTSensors(pollMs: number = 2000): IoTSensorState {
         [wifiState.online, usbState.online]
     );
 
+    const setUsbLedMode = useCallback(async (mode: LedControlMode) => {
+        setLedMode(mode);
+        const port = activePortRef.current;
+        if (!port?.writable) return;
+        const writer = port.writable.getWriter();
+        try {
+            const cmd = mode === 'on' ? 'LED:ON\n' : mode === 'off' ? 'LED:OFF\n' : 'LED:AUTO\n';
+            await writer.write(new TextEncoder().encode(cmd));
+        } catch {
+            // abaikan bila port dicabut
+        } finally {
+            writer.releaseLock();
+        }
+    }, []);
+
     // Prioritas: WiFi/Backend bila online, fallback otomatis ke USB Web Serial bila dicolok
     if (wifiState.online) {
         return {
             ...wifiState,
             source: 'wifi',
             usbSupported,
+            ledMode,
             connectUsb,
             triggerUsbVibration,
+            setUsbLedMode,
         };
     }
     if (usbState.online) {
@@ -288,15 +310,19 @@ export function useIoTSensors(pollMs: number = 2000): IoTSensorState {
             ...usbState,
             source: 'usb',
             usbSupported,
+            ledMode,
             connectUsb,
             triggerUsbVibration,
+            setUsbLedMode,
         };
     }
     return {
         ...wifiState,
         source: 'none',
         usbSupported,
+        ledMode,
         connectUsb,
         triggerUsbVibration,
+        setUsbLedMode,
     };
 }
