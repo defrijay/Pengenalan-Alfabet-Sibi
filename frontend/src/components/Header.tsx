@@ -31,7 +31,7 @@ export const Header: React.FC<HeaderProps> = ({
     isDarkMode,
     onToggleDarkMode,
     esp32Online = false,
-    showResearcherToggle = false,
+    showResearcherToggle = true,
 }) => {
     const {
         isResearcher,

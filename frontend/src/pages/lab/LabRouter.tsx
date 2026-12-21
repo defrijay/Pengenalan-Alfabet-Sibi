@@ -1,6 +1,8 @@
 import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { LabHomePage } from './LabHomePage';
+import { NetworkConditionsPage } from './NetworkConditionsPage';
+import { SixConditionsPage } from './SixConditionsPage';
 import { IoTDataLogPage } from './IoTDataLogPage';
 import { CloudBenchmarkPage } from './CloudBenchmarkPage';
 import { OutputTestPage } from './OutputTestPage';
@@ -18,6 +20,8 @@ export const LabRouter: React.FC = () => {
     return (
         <Routes>
             <Route index element={<LabHomePage />} />
+            <Route path="jaringan" element={<NetworkConditionsPage />} />
+            <Route path="kondisi-citra" element={<SixConditionsPage />} />
             <Route path="output" element={<OutputTestPage />} />
             <Route path="jarak" element={<DistanceSensorPage />} />
             <Route path="cahaya" element={<LightSensorPage />} />

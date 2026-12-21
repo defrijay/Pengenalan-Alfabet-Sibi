@@ -2,6 +2,8 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
     LayoutDashboard,
+    Wifi,
+    Sparkles,
     Vibrate,
     Ruler,
     Sun,
@@ -25,6 +27,8 @@ import {
 
 export const LAB_NAV_ITEMS = [
     { to: '/lab', label: 'Beranda Lab', icon: LayoutDashboard, end: true },
+    { to: '/lab/jaringan', label: 'Uji Jaringan & Cloud (1-5)', icon: Wifi },
+    { to: '/lab/kondisi-citra', label: 'Uji 6 Kondisi & IoT (6-11)', icon: Sparkles },
     { to: '/lab/output', label: 'Uji Output (4.8)', icon: Vibrate },
     { to: '/lab/jarak', label: 'Sensor Jarak (4.9)', icon: Ruler },
     { to: '/lab/cahaya', label: 'Sensor Cahaya (4.10)', icon: Sun },
