@@ -193,12 +193,11 @@ export const GuidanceExperimentPage: React.FC = () => {
     };
 
     const countBy = (c: 'tanpa' | 'layar' | 'iot') => samples.filter((s) => s.condition === c).length;
-    const isComplete = countBy('tanpa') === 120 && countBy('layar') === 120 && countBy('iot') === 120;
 
     return (
         <LabLayout
-            title="Eksperimen Pengaruh Panduan (Tabel 4.17 & 4.18)"
-            subtitle="1 subjek, 3 kondisi × 120 foto (24 huruf × 5 ulangan, seed=42), MediaPipe SEKALI tanpa cascade."
+            title="1. Hasil Foto & Panduan IoT (Pengujian 1–6)"
+            subtitle="Data pengujian 192 foto primer (K1–K6, K5b*, K6a*) tersimpan di database Railway."
             esp32Online={iot.online}
             lastSeen={iot.lastSeenAt}
             sessions={runs.map((r) => ({ id: r.id, label: r.label }))}
@@ -280,103 +279,71 @@ export const GuidanceExperimentPage: React.FC = () => {
                     </div>
                 )}
 
-                {!isComplete ? (
+                {!summary || !summary.conditions.some((c) => c.n > 0) ? (
                     <IncompleteDataBanner
-                        message={`Tabel 4.17 & 4.18 belum ditampilkan karena data belum mencapai 120 foto per kondisi (Tanpa: ${countBy('tanpa')}/120, Layar: ${countBy('layar')}/120, IoT: ${countBy('iot')}/120).`}
+                        message="Belum ada data sampel foto pada sesi ini. Pilih sesi dari dropdown di kanan atas atau ambil foto baru."
                     />
                 ) : (
-                    summary && (
-                        <div className="space-y-4">
-                            <div className="overflow-x-auto bg-white dark:bg-[#111113] rounded-xl border border-zinc-200 dark:border-zinc-800">
-                                <div className="px-3 py-2 text-xs font-semibold border-b border-zinc-200 dark:border-zinc-800">
-                                    Tabel 4.17 — Detection Rate &amp; Akurasi End-to-End (Wilson 95% CI)
-                                </div>
-                                <table className="w-full text-xs text-left">
-                                    <thead className="bg-zinc-50 dark:bg-zinc-900/60 text-zinc-500">
-                                        <tr>
-                                            <th className="px-3 py-2">Kondisi</th>
-                                            <th className="px-3 py-2">n</th>
-                                            <th className="px-3 py-2">Terdeteksi</th>
-                                            <th className="px-3 py-2">Detection Rate (Wilson 95%)</th>
-                                            <th className="px-3 py-2">Benar E2E</th>
-                                            <th className="px-3 py-2">Akurasi E2E (Wilson 95%)</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
-                                        {summary.conditions.map((c) => (
+                    <div className="space-y-4">
+                        <div className="overflow-x-auto bg-white dark:bg-[#111113] rounded-xl border border-zinc-200 dark:border-zinc-800">
+                            <div className="px-3 py-2 text-xs font-semibold border-b border-zinc-200 dark:border-zinc-800">
+                                Ringkasan Hasil Kondisi Foto &amp; Panduan IoT (RM3)
+                            </div>
+                            <table className="w-full text-xs text-left">
+                                <thead className="bg-zinc-50 dark:bg-zinc-900/60 text-zinc-500">
+                                    <tr>
+                                        <th className="px-3 py-2">Kondisi</th>
+                                        <th className="px-3 py-2">n Foto</th>
+                                        <th className="px-3 py-2">Terdeteksi</th>
+                                        <th className="px-3 py-2">Tingkat Deteksi (%)</th>
+                                        <th className="px-3 py-2">Benar</th>
+                                        <th className="px-3 py-2">Akurasi Total (%)</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
+                                    {summary.conditions
+                                        .filter((c) => c.n > 0)
+                                        .map((c) => (
                                             <tr key={c.condition}>
                                                 <td className="px-3 py-2 font-medium">{c.label}</td>
                                                 <td className="px-3 py-2 font-mono">{c.n}</td>
                                                 <td className="px-3 py-2 font-mono">{c.detected}</td>
-                                                <td className="px-3 py-2 font-mono">
-                                                    {formatIdNumber(c.detection_rate_pct, 2)}% ({formatIdNumber(c.detection_ci_low, 2)}–{formatIdNumber(c.detection_ci_high, 2)}%)
+                                                <td className="px-3 py-2 font-mono font-semibold">
+                                                    {formatIdNumber(c.detection_rate_pct, 2)}%
                                                 </td>
                                                 <td className="px-3 py-2 font-mono">{c.e2e_correct}</td>
-                                                <td className="px-3 py-2 font-mono">
-                                                    {formatIdNumber(c.e2e_accuracy_pct, 2)}% ({formatIdNumber(c.e2e_ci_low, 2)}–{formatIdNumber(c.e2e_ci_high, 2)}%)
+                                                <td className="px-3 py-2 font-mono font-semibold">
+                                                    {formatIdNumber(c.e2e_accuracy_pct, 2)}%
                                                 </td>
                                             </tr>
                                         ))}
-                                    </tbody>
-                                </table>
-                            </div>
-
-                            <div className="overflow-x-auto bg-white dark:bg-[#111113] rounded-xl border border-zinc-200 dark:border-zinc-800">
-                                <div className="px-3 py-2 text-xs font-semibold border-b border-zinc-200 dark:border-zinc-800">
-                                    Tabel 4.18 — Uji McNemar Eksak Dua Sisi
-                                </div>
-                                <table className="w-full text-xs text-left">
-                                    <thead className="bg-zinc-50 dark:bg-zinc-900/60 text-zinc-500">
-                                        <tr>
-                                            <th className="px-3 py-2">Pasangan</th>
-                                            <th className="px-3 py-2">Metrik</th>
-                                            <th className="px-3 py-2">n</th>
-                                            <th className="px-3 py-2">b / c</th>
-                                            <th className="px-3 py-2">Selisih (pp)</th>
-                                            <th className="px-3 py-2">p eksak</th>
-                                            <th className="px-3 py-2">Keputusan</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
-                                        {summary.mcnemar.map((m) => (
-                                            <tr key={`${m.pair}-${m.metric}`}>
-                                                <td className="px-3 py-2 font-medium">{m.pair}</td>
-                                                <td className="px-3 py-2">{m.metric}</td>
-                                                <td className="px-3 py-2 font-mono">{m.n_pairs}</td>
-                                                <td className="px-3 py-2 font-mono">{m.b} / {m.c}</td>
-                                                <td className="px-3 py-2 font-mono">
-                                                    {formatIdNumber(m.diff_pp, 2)}{m.comparison ? ` (${m.comparison})` : ''}
-                                                </td>
-                                                <td className="px-3 py-2 font-mono">{m.p_label}</td>
-                                                <td className="px-3 py-2">{m.decision}</td>
-                                            </tr>
-                                        ))}
-                                    </tbody>
-                                </table>
-                            </div>
+                                </tbody>
+                            </table>
                         </div>
-                    )
+                    </div>
                 )}
 
-                {condSamples.length > 0 && (
+                {samples.length > 0 && (
                     <div className="overflow-x-auto bg-white dark:bg-[#111113] rounded-xl border border-zinc-200 dark:border-zinc-800">
                         <div className="px-3 py-2 text-xs font-semibold border-b border-zinc-200 dark:border-zinc-800">
-                            Sampel Terbaru ({condition})
+                            Daftar Sampel Foto Sesi Ini ({samples.length} foto)
                         </div>
                         <table className="w-full text-xs text-left">
                             <thead className="bg-zinc-50 dark:bg-zinc-900/60 text-zinc-500">
                                 <tr>
+                                    <th className="px-3 py-2">Kondisi</th>
                                     <th className="px-3 py-2">Huruf</th>
                                     <th className="px-3 py-2">Ul.</th>
                                     <th className="px-3 py-2">Terdeteksi</th>
                                     <th className="px-3 py-2">Prediksi</th>
-                                    <th className="px-3 py-2">Jarak / Lux</th>
+                                    <th className="px-3 py-2">Jarak / Kecerahan</th>
                                     <th className="px-3 py-2">Aksi</th>
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
-                                {condSamples.slice(-15).reverse().map((s) => (
+                                {samples.map((s) => (
                                     <tr key={s.id}>
+                                        <td className="px-3 py-1.5 font-mono text-[11px]">{s.lux_level || s.condition}</td>
                                         <td className="px-3 py-1.5 font-semibold">{s.letter}</td>
                                         <td className="px-3 py-1.5 font-mono">{s.rep}</td>
                                         <td className="px-3 py-1.5">{s.detected ? 'Ya' : 'Tidak'}</td>
