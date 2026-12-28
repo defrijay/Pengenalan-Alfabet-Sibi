@@ -46,6 +46,7 @@ export const GuidanceExperimentPage: React.FC = () => {
     const [selectedRunId, setSelectedRunId] = useState('');
     const [condition, setCondition] = useState<'tanpa' | 'layar' | 'iot'>('tanpa');
     const [samples, setSamples] = useState<PanduanSampleItem[]>([]);
+    const [activeGroupKey, setActiveGroupKey] = useState<string>('');
     const [, setSummary] = useState<PanduanSummaryResponse | null>(null);
     const [sessionId, setSessionId] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
@@ -212,6 +213,11 @@ export const GuidanceExperimentPage: React.FC = () => {
         return Array.from(groups.values());
     }, [samples]);
 
+    const activeGroup = useMemo(() => {
+        if (sessionSummaryRows.length === 0) return null;
+        return sessionSummaryRows.find((g) => g.key === activeGroupKey) ?? sessionSummaryRows[0];
+    }, [sessionSummaryRows, activeGroupKey]);
+
     return (
         <LabLayout
             title="1. Hasil Foto & Panduan IoT (Pengujian 1–6)"
@@ -361,90 +367,115 @@ export const GuidanceExperimentPage: React.FC = () => {
                     </div>
                 )}
 
-                {sessionSummaryRows.length > 0 && (
-                    <div className="space-y-3">
-                        {sessionSummaryRows.map((grp, gIdx) => {
-                            const dr = grp.n > 0 ? (grp.det / grp.n) * 100 : 0;
-                            const e2e = grp.n > 0 ? (grp.ok / grp.n) * 100 : 0;
-                            return (
-                                <details
-                                    key={grp.key}
-                                    open={gIdx === 0}
-                                    className="bg-white dark:bg-[#111113] rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden"
-                                >
-                                    <summary className="px-4 py-3 cursor-pointer flex flex-wrap items-center justify-between gap-2 bg-zinc-50/70 dark:bg-zinc-900/50 hover:bg-zinc-100/70 dark:hover:bg-zinc-900 text-xs font-semibold select-none">
-                                        <span className="capitalize text-zinc-900 dark:text-zinc-100">
-                                            Grup {gIdx + 1}: {grp.label} ({grp.n} foto)
-                                        </span>
-                                        <span className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
-                                            <span className="px-2 py-0.5 rounded bg-blue-500/15 text-blue-500">
-                                                Deteksi: {grp.det}/{grp.n} ({formatIdNumber(dr, 2)}%)
-                                            </span>
-                                            <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500">
-                                                Benar: {grp.ok}/{grp.n} ({formatIdNumber(e2e, 2)}%)
-                                            </span>
-                                        </span>
-                                    </summary>
-                                    <div className="overflow-x-auto border-t border-zinc-200 dark:border-zinc-800">
-                                        <table className="w-full text-xs text-left">
-                                            <thead className="bg-zinc-50 dark:bg-zinc-900/60 text-zinc-500">
-                                                <tr>
-                                                    <th className="px-3 py-2">Huruf</th>
-                                                    <th className="px-3 py-2">Ul.</th>
-                                                    <th className="px-3 py-2">Terdeteksi</th>
-                                                    <th className="px-3 py-2">Prediksi</th>
-                                                    <th className="px-3 py-2">Status</th>
-                                                    <th className="px-3 py-2">Jarak / Kecerahan</th>
-                                                    <th className="px-3 py-2">Aksi</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
-                                                {grp.items.map((s) => {
-                                                    const isOk =
-                                                        s.detected &&
-                                                        s.predicted &&
-                                                        s.predicted.toUpperCase() === s.letter.toUpperCase();
-                                                    return (
-                                                        <tr key={s.id}>
-                                                            <td className="px-3 py-1.5 font-semibold">{s.letter}</td>
-                                                            <td className="px-3 py-1.5 font-mono">{s.rep}</td>
-                                                            <td className="px-3 py-1.5">{s.detected ? 'Ya' : 'Tidak'}</td>
-                                                            <td className="px-3 py-1.5 font-mono">{s.predicted ?? '-'}</td>
-                                                            <td className="px-3 py-1.5">
-                                                                <span
-                                                                    className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
-                                                                        isOk
-                                                                            ? 'bg-emerald-500/15 text-emerald-500'
-                                                                            : 'bg-red-500/15 text-red-400'
-                                                                    }`}
-                                                                >
-                                                                    {isOk ? 'Benar' : 'Salah'}
-                                                                </span>
-                                                            </td>
-                                                            <td className="px-3 py-1.5 font-mono">
-                                                                {s.distance_sensor_cm != null
-                                                                    ? `${formatIdNumber(s.distance_sensor_cm, 1)} cm`
-                                                                    : '20–60 cm'}{' '}
-                                                                / {s.lux_ref != null ? `${formatIdNumber(s.lux_ref, 1)}/255` : '-'}
-                                                            </td>
-                                                            <td className="px-3 py-1.5">
-                                                                <button
-                                                                    type="button"
-                                                                    onClick={() => handleDeleteSample(s.id)}
-                                                                    className="text-red-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
-                                                                >
-                                                                    <Trash2 className="w-3 h-3" /> Hapus
-                                                                </button>
-                                                            </td>
-                                                        </tr>
-                                                    );
-                                                })}
-                                            </tbody>
-                                        </table>
-                                    </div>
-                                </details>
-                            );
-                        })}
+                {activeGroup && (
+                    <div className="bg-white dark:bg-[#111113] rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden">
+                        <div className="p-3 bg-zinc-50/70 dark:bg-zinc-900/50 border-b border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                                {sessionSummaryRows.map((grp, gIdx) => {
+                                    const isActive = grp.key === activeGroup.key;
+                                    return (
+                                        <button
+                                            key={grp.key}
+                                            type="button"
+                                            onClick={() => setActiveGroupKey(grp.key)}
+                                            className={`px-3 py-1.5 rounded-lg text-xs font-medium capitalize transition cursor-pointer ${
+                                                isActive
+                                                    ? 'bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 shadow-xs'
+                                                    : 'bg-white dark:bg-zinc-900 text-zinc-600 dark:text-zinc-300 border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800'
+                                            }`}
+                                        >
+                                            Grup {gIdx + 1}: {grp.label} ({grp.n})
+                                        </button>
+                                    );
+                                })}
+                            </div>
+                            <select
+                                aria-label="Pilih grup kondisi foto"
+                                value={activeGroup.key}
+                                onChange={(e) => setActiveGroupKey(e.target.value)}
+                                className="px-2.5 py-1.5 rounded-lg text-xs bg-white dark:bg-zinc-900 border border-zinc-300 dark:border-zinc-700 capitalize"
+                            >
+                                {sessionSummaryRows.map((grp, gIdx) => (
+                                    <option key={grp.key} value={grp.key}>
+                                        Grup {gIdx + 1}: {grp.label} ({grp.n} foto)
+                                    </option>
+                                ))}
+                            </select>
+                        </div>
+
+                        <div className="px-4 py-2 border-b border-zinc-200 dark:border-zinc-800 flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="font-semibold capitalize text-zinc-900 dark:text-zinc-100">
+                                Detail Sampel: {activeGroup.label} ({activeGroup.n} foto)
+                            </span>
+                            <span className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                                <span className="px-2 py-0.5 rounded bg-blue-500/15 text-blue-500">
+                                    Deteksi: {activeGroup.det}/{activeGroup.n} (
+                                    {formatIdNumber(activeGroup.n > 0 ? (activeGroup.det / activeGroup.n) * 100 : 0, 2)}%)
+                                </span>
+                                <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500">
+                                    Benar: {activeGroup.ok}/{activeGroup.n} (
+                                    {formatIdNumber(activeGroup.n > 0 ? (activeGroup.ok / activeGroup.n) * 100 : 0, 2)}%)
+                                </span>
+                            </span>
+                        </div>
+
+                        <div className="overflow-x-auto max-h-[420px] overflow-y-auto">
+                            <table className="w-full text-xs text-left">
+                                <thead className="sticky top-0 z-10 bg-zinc-50 dark:bg-zinc-900 text-zinc-500 border-b border-zinc-200 dark:border-zinc-800">
+                                    <tr>
+                                        <th className="px-3 py-2">Huruf</th>
+                                        <th className="px-3 py-2">Ul.</th>
+                                        <th className="px-3 py-2">Terdeteksi</th>
+                                        <th className="px-3 py-2">Prediksi</th>
+                                        <th className="px-3 py-2">Status</th>
+                                        <th className="px-3 py-2">Jarak / Kecerahan</th>
+                                        <th className="px-3 py-2">Aksi</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
+                                    {activeGroup.items.map((s) => {
+                                        const isOk =
+                                            s.detected &&
+                                            s.predicted &&
+                                            s.predicted.toUpperCase() === s.letter.toUpperCase();
+                                        return (
+                                            <tr key={s.id}>
+                                                <td className="px-3 py-1.5 font-semibold">{s.letter}</td>
+                                                <td className="px-3 py-1.5 font-mono">{s.rep}</td>
+                                                <td className="px-3 py-1.5">{s.detected ? 'Ya' : 'Tidak'}</td>
+                                                <td className="px-3 py-1.5 font-mono">{s.predicted ?? '-'}</td>
+                                                <td className="px-3 py-1.5">
+                                                    <span
+                                                        className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                                                            isOk
+                                                                ? 'bg-emerald-500/15 text-emerald-500'
+                                                                : 'bg-red-500/15 text-red-400'
+                                                        }`}
+                                                    >
+                                                        {isOk ? 'Benar' : 'Salah'}
+                                                    </span>
+                                                </td>
+                                                <td className="px-3 py-1.5 font-mono">
+                                                    {s.distance_sensor_cm != null
+                                                        ? `${formatIdNumber(s.distance_sensor_cm, 1)} cm`
+                                                        : '20–60 cm'}{' '}
+                                                    / {s.lux_ref != null ? `${formatIdNumber(s.lux_ref, 1)}/255` : '-'}
+                                                </td>
+                                                <td className="px-3 py-1.5">
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleDeleteSample(s.id)}
+                                                        className="text-red-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                                    >
+                                                        <Trash2 className="w-3 h-3" /> Hapus
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
                     </div>
                 )}
             </div>
