@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { Camera, Plus, Trash2 } from 'lucide-react';
 import { LabLayout } from '../../components/lab/LabLayout';
+import { GroupedBarChart } from '../../components/lab/LabCharts';
 import { IncompleteDataBanner, ProgressBadge } from '../../components/lab/LabShared';
 import { useIoTSensors } from '../../hooks/useIoTSensors';
 import { useCamera } from '../../hooks/useCamera';
@@ -301,6 +302,25 @@ export const GuidanceExperimentPage: React.FC = () => {
                     />
                 ) : (
                     <div className="space-y-4">
+                        <GroupedBarChart
+                            title="Grafik Perbandingan Tingkat Deteksi & Akurasi per Kondisi (RM3)"
+                            subtitle="Perbandingan Detection Rate, Akurasi Total (End-to-End), dan Akurasi Terdeteksi (%)"
+                            unit="%"
+                            maxVal={100}
+                            series={[
+                                { key: 'dr', label: 'Deteksi (%)', color: '#3b82f6' },
+                                { key: 'e2e', label: 'Akurasi Total (%)', color: '#10b981' },
+                                { key: 'cond', label: 'Akurasi Terdeteksi (%)', color: '#f59e0b' },
+                            ]}
+                            data={sessionSummaryRows.map((c) => ({
+                                label: c.label,
+                                values: {
+                                    dr: c.n > 0 ? (c.det / c.n) * 100 : 0,
+                                    e2e: c.n > 0 ? (c.ok / c.n) * 100 : 0,
+                                    cond: c.det > 0 ? (c.ok / c.det) * 100 : 0,
+                                },
+                            }))}
+                        />
                         <div className="overflow-x-auto bg-white dark:bg-[#111113] rounded-xl border border-zinc-200 dark:border-zinc-800">
                             <div className="px-3 py-2 text-xs font-semibold border-b border-zinc-200 dark:border-zinc-800">
                                 Ringkasan Hasil Kondisi Foto &amp; Panduan IoT (RM3)

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Play, RefreshCw } from 'lucide-react';
 import { LabLayout } from '../../components/lab/LabLayout';
+import { GroupedBarChart } from '../../components/lab/LabCharts';
 import { useIoTSensors } from '../../hooks/useIoTSensors';
 import { API_BASE_URL, LAB_TOKEN_STORAGE_KEY, startSessionApi } from '../../services/api';
 import {
@@ -294,7 +295,31 @@ export const CloudBenchmarkPage: React.FC = () => {
                 </div>
 
                 {savedRuns.length > 0 && (
-                    <div className="overflow-x-auto bg-white dark:bg-[#111113] rounded-xl border border-zinc-200 dark:border-zinc-800">
+                    <>
+                        <GroupedBarChart
+                            title="Grafik Latensi Rerata vs P95 per Kondisi Jaringan (Pengujian 7–10)"
+                            subtitle="Perbandingan jalur Laptop vs ESP32 Fisik terhadap ambang real-time 2000 ms"
+                            unit="ms"
+                            threshold={{ value: 2000, label: 'Ambang 2000 ms', color: '#ef4444' }}
+                            series={[
+                                { key: 'mean', label: 'Rerata (ms)', color: '#3b82f6' },
+                                { key: 'p95', label: 'P95 (ms)', color: '#f59e0b' },
+                            ]}
+                            data={savedRuns.map((r) => ({
+                                label: r.route
+                                    .replace('p7_wifi_kuat_', 'P7 Kuat ')
+                                    .replace('p8_wifi_sedang_', 'P8 Sedang ')
+                                    .replace('p9_wifi_lemah_', 'P9 Lemah ')
+                                    .replace('p10_hotspot_', 'P10 Hotspot ')
+                                    .replace('laptop', '(PC)')
+                                    .replace('esp32', '(ESP32)'),
+                                values: {
+                                    mean: r.mean_e2e_ms ?? 0,
+                                    p95: r.p95_ms ?? 0,
+                                },
+                            }))}
+                        />
+                        <div className="overflow-x-auto bg-white dark:bg-[#111113] rounded-xl border border-zinc-200 dark:border-zinc-800">
                         <div className="px-3 py-2 text-xs font-semibold border-b border-zinc-200 dark:border-zinc-800">
                             Rekap Hasil Pengujian 7–10 di Database Railway (Tabel 4.13 &amp; 4.13b)
                         </div>
@@ -332,6 +357,7 @@ export const CloudBenchmarkPage: React.FC = () => {
                             </tbody>
                         </table>
                     </div>
+                    </>
                 )}
 
                 {status && (

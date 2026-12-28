@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { RefreshCw, Trash2 } from 'lucide-react';
 import { LabLayout } from '../../components/lab/LabLayout';
+import { SimpleLineChart } from '../../components/lab/LabCharts';
 import { IncompleteDataBanner } from '../../components/lab/LabShared';
 import { getIoTTelemetryApi, clearIoTTelemetryApi } from '../../services/api';
 import type { IoTDashboardResponse } from '../../types';
@@ -142,6 +143,24 @@ export const IoTDataLogPage: React.FC = () => {
                         </button>
                     </div>
                 </div>
+
+                {records.length > 0 && (
+                    <SimpleLineChart
+                        title="Grafik Sebaran Latensi End-to-End ESP32 (ms)"
+                        subtitle="50 rekaman telemetri ESP32 terbaru dari database Railway (termasuk TLS + jaringan + inferensi + motor getar)"
+                        unit="ms"
+                        color="#3b82f6"
+                        threshold={{ value: 2000, label: 'Ambang 2000 ms', color: '#ef4444' }}
+                        points={records
+                            .slice(0, 50)
+                            .reverse()
+                            .filter((r) => r.total_e2e_ms != null)
+                            .map((r, idx) => ({
+                                label: `#${idx + 1} (${r.device_id})`,
+                                value: Number(r.total_e2e_ms),
+                            }))}
+                    />
+                )}
 
                 {records.length === 0 ? (
                     <IncompleteDataBanner message="Belum ada data telemetri ESP32. Nyalakan modul ESP32 dengan DEVICE_TOKEN yang sesuai." />

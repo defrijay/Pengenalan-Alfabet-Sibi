@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { RefreshCw } from 'lucide-react';
 import { LabLayout } from '../../components/lab/LabLayout';
+import { GroupedBarChart } from '../../components/lab/LabCharts';
 import { useIoTSensors } from '../../hooks/useIoTSensors';
 import {
     getReliabilitySummaryApi,
@@ -80,6 +81,27 @@ export const ReliabilityPage: React.FC = () => {
                     <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/30 border border-red-200 text-xs text-red-700">
                         {error}
                     </div>
+                )}
+
+                {rows.some((r) => r.requests > 0) && (
+                    <GroupedBarChart
+                        title="Grafik Keandalan & Pemulihan ESP32 per Skenario (S1–S3)"
+                        subtitle="Success Rate (%) dan Pemulihan Siap Tanpa Restart (%) dari 50 permintaan per skenario"
+                        unit="%"
+                        maxVal={100}
+                        threshold={{ value: 95, label: 'Target 95%', color: '#10b981' }}
+                        series={[
+                            { key: 'sr', label: 'Success Rate (%)', color: '#3b82f6' },
+                            { key: 'rec', label: 'Siap Tanpa Restart (%)', color: '#10b981' },
+                        ]}
+                        data={rows.map((r) => ({
+                            label: r.label,
+                            values: {
+                                sr: r.success_rate_pct ?? 0,
+                                rec: r.requests > 0 ? (r.ready_recovered / r.requests) * 100 : 0,
+                            },
+                        }))}
+                    />
                 )}
 
                 <div className="overflow-x-auto bg-white dark:bg-[#111113] rounded-xl border border-zinc-200 dark:border-zinc-800">
