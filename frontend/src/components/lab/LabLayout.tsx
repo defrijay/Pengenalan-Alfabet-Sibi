@@ -2,8 +2,6 @@ import React from 'react';
 import { NavLink } from 'react-router-dom';
 import {
     LayoutDashboard,
-    Wifi,
-    Sparkles,
     Gauge,
     ShieldCheck,
     Compass,
@@ -21,44 +19,32 @@ export const LAB_NAV_ITEMS = [
     {
         to: '/lab',
         label: 'Beranda Lab',
-        desc: 'Ringkasan alur pengujian Bab IV (RM3 & RM4)',
+        desc: 'Ringkasan seluruh pengujian Bab IV sesuai skripsi (RM3 & RM4)',
         icon: LayoutDashboard,
         end: true,
     },
     {
         to: '/lab/panduan',
-        label: '1. Hasil Foto & IoT (Uji 1–6)',
-        desc: 'Data 192 foto (K1–K6, K5b*, K6a*) di database Railway',
+        label: '1. Uji Foto & IoT (Uji 1–6)',
+        desc: '192 foto primer (K1–K6, K5b*, K6a*) — Tabel 4.10, 4.11, 4.12',
         icon: Compass,
     },
     {
-        to: '/lab/kondisi-citra',
-        label: '2. Ambil Foto Live (Uji 1–6)',
-        desc: 'Pengambilan foto langsung per kondisi cahaya & latar',
-        icon: Sparkles,
-    },
-    {
         to: '/lab/benchmark',
-        label: '3. Hasil Jaringan & Cloud (Uji 7–10)',
-        desc: 'Rekap latensi WiFi Kuat/Sedang/Lemah & Hotspot (Laptop & ESP32)',
+        label: '2. Uji Jaringan & Cloud (Uji 7–10)',
+        desc: 'WiFi Kuat, Sedang, Lemah & Hotspot (Laptop & ESP32) — Tabel 4.13 & 4.13b',
         icon: Gauge,
     },
     {
         to: '/lab/keandalan',
-        label: '4. Keandalan ESP32 (Uji 11)',
-        desc: '150 event keandalan ESP32 fisik & uji cloud tidak tersedia (S1–S3)',
+        label: '3. Cloud Tidak Tersedia (Uji 11)',
+        desc: '150 event keandalan ESP32 fisik & pola 3 getar pendek — Tabel 4.14',
         icon: ShieldCheck,
     },
     {
-        to: '/lab/jaringan',
-        label: '5. Uji Jaringan Live (Uji 7–11)',
-        desc: 'Jalankan pengujian jaringan & cloud secara langsung',
-        icon: Wifi,
-    },
-    {
         to: '/lab/data',
-        label: '6. Log & Sensor IoT',
-        desc: 'Telemetri real-time sensor jarak HC-SR04, LDR, & motor getar',
+        label: '4. Log Telemetri ESP32',
+        desc: 'Rekaman mentah telemetri ESP32 (RSSI, latensi t0–t3, motor getar GPIO 23)',
         icon: Database,
     },
 ];

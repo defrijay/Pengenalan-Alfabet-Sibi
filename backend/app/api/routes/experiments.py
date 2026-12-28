@@ -536,6 +536,36 @@ def get_latency_summary(
     return {"route": route or "semua", "run_id": str(run_id) if run_id else None, **summary}
 
 
+@router.get("/benchmark-runs")
+def list_benchmark_runs(
+    limit: int = Query(100, ge=1, le=500),
+    db: DBSession = Depends(get_db),
+    _: str = Depends(require_lab_token),
+):
+    """Daftar ringkasan hasil uji jaringan & cloud (Tabel 4.13 & 4.13b)."""
+    rows = (
+        db.query(models.BenchmarkRun)
+        .order_by(models.BenchmarkRun.id.asc())
+        .limit(limit)
+        .all()
+    )
+    return [
+        {
+            "id": r.id,
+            "route": r.route,
+            "n": r.n,
+            "mean_e2e_ms": r.mean_e2e_ms,
+            "p50_ms": r.p50_ms,
+            "p95_ms": r.p95_ms,
+            "mean_infer_ms": r.mean_infer_ms,
+            "source": r.source,
+            "raw_csv_path": r.raw_csv_path,
+            "created_at": r.created_at,
+        }
+        for r in rows
+    ]
+
+
 @router.post("/benchmark-runs")
 def create_benchmark_run(
     body: BenchmarkRunCreate,
