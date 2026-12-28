@@ -93,6 +93,7 @@ export interface IoTTelemetryRequestPayload {
 
 export interface IoTTelemetryItem extends IoTTelemetryRequestPayload {
     id: number;
+    rssi_dbm?: number | null;
     created_at: string;
 }
 

@@ -196,16 +196,17 @@ export const GuidanceExperimentPage: React.FC = () => {
     const countBy = (c: 'tanpa' | 'layar' | 'iot') => samples.filter((s) => s.condition === c).length;
 
     const sessionSummaryRows = React.useMemo(() => {
-        const groups = new Map<string, { label: string; n: number; det: number; ok: number }>();
+        const groups = new Map<string, { key: string; label: string; n: number; det: number; ok: number; items: PanduanSampleItem[] }>();
         for (const s of samples) {
             const key = `${s.condition}::${s.lux_level || ''}`;
             const pretty = s.lux_level
                 ? `${s.lux_level.replace('_', ' ')} (${s.condition === 'tanpa' ? 'Tanpa IoT' : 'Dengan IoT'})`
                 : s.condition;
-            const g = groups.get(key) || { label: pretty, n: 0, det: 0, ok: 0 };
+            const g = groups.get(key) || { key, label: pretty, n: 0, det: 0, ok: 0, items: [] };
             g.n += 1;
             if (s.detected) g.det += 1;
             if (s.detected && s.predicted && s.predicted.toUpperCase() === s.letter.toUpperCase()) g.ok += 1;
+            g.items.push(s);
             groups.set(key, g);
         }
         return Array.from(groups.values());
@@ -360,47 +361,90 @@ export const GuidanceExperimentPage: React.FC = () => {
                     </div>
                 )}
 
-                {samples.length > 0 && (
-                    <div className="overflow-x-auto bg-white dark:bg-[#111113] rounded-xl border border-zinc-200 dark:border-zinc-800">
-                        <div className="px-3 py-2 text-xs font-semibold border-b border-zinc-200 dark:border-zinc-800">
-                            Daftar Sampel Foto Sesi Ini ({samples.length} foto)
-                        </div>
-                        <table className="w-full text-xs text-left">
-                            <thead className="bg-zinc-50 dark:bg-zinc-900/60 text-zinc-500">
-                                <tr>
-                                    <th className="px-3 py-2">Kondisi</th>
-                                    <th className="px-3 py-2">Huruf</th>
-                                    <th className="px-3 py-2">Ul.</th>
-                                    <th className="px-3 py-2">Terdeteksi</th>
-                                    <th className="px-3 py-2">Prediksi</th>
-                                    <th className="px-3 py-2">Jarak / Kecerahan</th>
-                                    <th className="px-3 py-2">Aksi</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
-                                {samples.map((s) => (
-                                    <tr key={s.id}>
-                                        <td className="px-3 py-1.5 font-mono text-[11px]">{s.lux_level || s.condition}</td>
-                                        <td className="px-3 py-1.5 font-semibold">{s.letter}</td>
-                                        <td className="px-3 py-1.5 font-mono">{s.rep}</td>
-                                        <td className="px-3 py-1.5">{s.detected ? 'Ya' : 'Tidak'}</td>
-                                        <td className="px-3 py-1.5">{s.predicted ?? '-'}</td>
-                                        <td className="px-3 py-1.5 font-mono">
-                                            {s.distance_sensor_cm != null ? `${formatIdNumber(s.distance_sensor_cm, 1)} cm` : '20–60 cm'} / {s.lux_ref != null ? `${formatIdNumber(s.lux_ref, 1)}/255` : '-'}
-                                        </td>
-                                        <td className="px-3 py-1.5">
-                                            <button
-                                                type="button"
-                                                onClick={() => handleDeleteSample(s.id)}
-                                                className="text-red-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
-                                            >
-                                                <Trash2 className="w-3 h-3" /> Hapus
-                                            </button>
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                {sessionSummaryRows.length > 0 && (
+                    <div className="space-y-3">
+                        {sessionSummaryRows.map((grp, gIdx) => {
+                            const dr = grp.n > 0 ? (grp.det / grp.n) * 100 : 0;
+                            const e2e = grp.n > 0 ? (grp.ok / grp.n) * 100 : 0;
+                            return (
+                                <details
+                                    key={grp.key}
+                                    open={gIdx === 0}
+                                    className="bg-white dark:bg-[#111113] rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden"
+                                >
+                                    <summary className="px-4 py-3 cursor-pointer flex flex-wrap items-center justify-between gap-2 bg-zinc-50/70 dark:bg-zinc-900/50 hover:bg-zinc-100/70 dark:hover:bg-zinc-900 text-xs font-semibold select-none">
+                                        <span className="capitalize text-zinc-900 dark:text-zinc-100">
+                                            Grup {gIdx + 1}: {grp.label} ({grp.n} foto)
+                                        </span>
+                                        <span className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                                            <span className="px-2 py-0.5 rounded bg-blue-500/15 text-blue-500">
+                                                Deteksi: {grp.det}/{grp.n} ({formatIdNumber(dr, 2)}%)
+                                            </span>
+                                            <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-500">
+                                                Benar: {grp.ok}/{grp.n} ({formatIdNumber(e2e, 2)}%)
+                                            </span>
+                                        </span>
+                                    </summary>
+                                    <div className="overflow-x-auto border-t border-zinc-200 dark:border-zinc-800">
+                                        <table className="w-full text-xs text-left">
+                                            <thead className="bg-zinc-50 dark:bg-zinc-900/60 text-zinc-500">
+                                                <tr>
+                                                    <th className="px-3 py-2">Huruf</th>
+                                                    <th className="px-3 py-2">Ul.</th>
+                                                    <th className="px-3 py-2">Terdeteksi</th>
+                                                    <th className="px-3 py-2">Prediksi</th>
+                                                    <th className="px-3 py-2">Status</th>
+                                                    <th className="px-3 py-2">Jarak / Kecerahan</th>
+                                                    <th className="px-3 py-2">Aksi</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
+                                                {grp.items.map((s) => {
+                                                    const isOk =
+                                                        s.detected &&
+                                                        s.predicted &&
+                                                        s.predicted.toUpperCase() === s.letter.toUpperCase();
+                                                    return (
+                                                        <tr key={s.id}>
+                                                            <td className="px-3 py-1.5 font-semibold">{s.letter}</td>
+                                                            <td className="px-3 py-1.5 font-mono">{s.rep}</td>
+                                                            <td className="px-3 py-1.5">{s.detected ? 'Ya' : 'Tidak'}</td>
+                                                            <td className="px-3 py-1.5 font-mono">{s.predicted ?? '-'}</td>
+                                                            <td className="px-3 py-1.5">
+                                                                <span
+                                                                    className={`px-1.5 py-0.5 rounded text-[10px] font-medium ${
+                                                                        isOk
+                                                                            ? 'bg-emerald-500/15 text-emerald-500'
+                                                                            : 'bg-red-500/15 text-red-400'
+                                                                    }`}
+                                                                >
+                                                                    {isOk ? 'Benar' : 'Salah'}
+                                                                </span>
+                                                            </td>
+                                                            <td className="px-3 py-1.5 font-mono">
+                                                                {s.distance_sensor_cm != null
+                                                                    ? `${formatIdNumber(s.distance_sensor_cm, 1)} cm`
+                                                                    : '20–60 cm'}{' '}
+                                                                / {s.lux_ref != null ? `${formatIdNumber(s.lux_ref, 1)}/255` : '-'}
+                                                            </td>
+                                                            <td className="px-3 py-1.5">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleDeleteSample(s.id)}
+                                                                    className="text-red-600 hover:underline inline-flex items-center gap-1 cursor-pointer"
+                                                                >
+                                                                    <Trash2 className="w-3 h-3" /> Hapus
+                                                                </button>
+                                                            </td>
+                                                        </tr>
+                                                    );
+                                                })}
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </details>
+                            );
+                        })}
                     </div>
                 )}
             </div>

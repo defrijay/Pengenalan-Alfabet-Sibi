@@ -92,6 +92,39 @@ export const IoTDataLogPage: React.FC = () => {
 
     const records = data?.records ?? [];
 
+    const DEVICE_GROUP_LABELS: Record<string, string> = {
+        'esp32-p7-kuat': 'Pengujian 7 — WiFi Kuat (ESP32 Fisik)',
+        'esp32-p8-sedang': 'Pengujian 8 — WiFi Sedang (ESP32 Fisik)',
+        'esp32-p9-lemah': 'Pengujian 9 — WiFi Lemah (ESP32 Fisik)',
+        'esp32-p10-hotspot': 'Pengujian 10 — Hotspot Ponsel (ESP32 Fisik)',
+    };
+
+    const groupedTelemetry = React.useMemo(() => {
+        const map = new Map<string, typeof records>();
+        for (const r of records) {
+            const key = r.device_id || 'esp32-sibi-01';
+            const list = map.get(key) || [];
+            list.push(r);
+            map.set(key, list);
+        }
+        return Array.from(map.entries()).map(([dev, items]) => {
+            const lats = items.map((x) => x.total_e2e_ms).filter((v): v is number => v != null);
+            const rssis = items.map((x) => x.rssi_dbm).filter((v): v is number => v != null);
+            const meanLat = lats.length > 0 ? lats.reduce((a, b) => a + b, 0) / lats.length : null;
+            const sortedLat = [...lats].sort((a, b) => a - b);
+            const p95Lat = sortedLat.length > 0 ? sortedLat[Math.min(sortedLat.length - 1, Math.ceil(0.95 * sortedLat.length) - 1)] : null;
+            const meanRssi = rssis.length > 0 ? rssis.reduce((a, b) => a + b, 0) / rssis.length : null;
+            return {
+                key: dev,
+                label: DEVICE_GROUP_LABELS[dev] || `Perangkat: ${dev}`,
+                items,
+                meanLat,
+                p95Lat,
+                meanRssi,
+            };
+        });
+    }, [records]);
+
     return (
         <LabLayout
             title="Log & Data Telemetri IoT"
@@ -165,49 +198,77 @@ export const IoTDataLogPage: React.FC = () => {
                 {records.length === 0 ? (
                     <IncompleteDataBanner message="Belum ada data telemetri ESP32. Nyalakan modul ESP32 dengan DEVICE_TOKEN yang sesuai." />
                 ) : (
-                    <div className="overflow-x-auto bg-white dark:bg-[#111113] rounded-xl border border-zinc-200 dark:border-zinc-800">
-                        <table className="w-full text-xs text-left">
-                            <thead className="bg-zinc-50 dark:bg-zinc-900/60 border-b border-zinc-200 dark:border-zinc-800 text-zinc-500">
-                                <tr>
-                                    <th className="px-3 py-2">Waktu</th>
-                                    <th className="px-3 py-2">Device</th>
-                                    <th className="px-3 py-2">Jarak (cm)</th>
-                                    <th className="px-3 py-2">LED Jarak</th>
-                                    <th className="px-3 py-2">Lux</th>
-                                    <th className="px-3 py-2">LED Bantu</th>
-                                    <th className="px-3 py-2">Huruf</th>
-                                    <th className="px-3 py-2">Pola Getar</th>
-                                    <th className="px-3 py-2">E2E (ms)</th>
-                                </tr>
-                            </thead>
-                            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
-                                {records.map((r) => (
-                                    <tr key={r.id}>
-                                        <td className="px-3 py-2 font-mono whitespace-nowrap">
-                                            {new Date(r.created_at).toLocaleString('id-ID')}
-                                        </td>
-                                        <td className="px-3 py-2 font-mono">{r.device_id ?? '-'}</td>
-                                        <td className="px-3 py-2 font-mono">
-                                            {r.measured_distance_cm != null
-                                                ? formatId(r.measured_distance_cm, 1)
-                                                : '-'}
-                                        </td>
-                                        <td className="px-3 py-2">{r.led_indicator_status ?? '-'}</td>
-                                        <td className="px-3 py-2 font-mono">
-                                            {r.measured_lux != null ? formatId(r.measured_lux, 1) : '-'}
-                                        </td>
-                                        <td className="px-3 py-2">{r.helper_led_status ?? '-'}</td>
-                                        <td className="px-3 py-2 font-semibold">
-                                            {r.predicted_letter ?? '-'}
-                                        </td>
-                                        <td className="px-3 py-2">{r.vibration_pattern ?? '-'}</td>
-                                        <td className="px-3 py-2 font-mono">
-                                            {r.total_e2e_ms != null ? formatId(r.total_e2e_ms, 2) : '-'}
-                                        </td>
-                                    </tr>
-                                ))}
-                            </tbody>
-                        </table>
+                    <div className="space-y-3">
+                        {groupedTelemetry.map((grp, gIdx) => (
+                            <details
+                                key={grp.key}
+                                open={gIdx === 0}
+                                className="bg-white dark:bg-[#111113] rounded-xl border border-zinc-200 dark:border-zinc-800 overflow-hidden"
+                            >
+                                <summary className="px-4 py-3 cursor-pointer flex flex-wrap items-center justify-between gap-2 bg-zinc-50/70 dark:bg-zinc-900/50 hover:bg-zinc-100/70 dark:hover:bg-zinc-900 text-xs font-semibold select-none">
+                                    <span className="text-zinc-900 dark:text-zinc-100">
+                                        {grp.label} ({grp.items.length} rekaman)
+                                    </span>
+                                    <span className="flex flex-wrap items-center gap-2 font-mono text-[11px]">
+                                        {grp.meanRssi != null && (
+                                            <span className="px-2 py-0.5 rounded bg-zinc-500/15 text-zinc-400">
+                                                RSSI: {formatId(grp.meanRssi, 1)} dBm
+                                            </span>
+                                        )}
+                                        {grp.meanLat != null && (
+                                            <span className="px-2 py-0.5 rounded bg-blue-500/15 text-blue-500">
+                                                Rerata: {formatId(grp.meanLat, 1)} ms
+                                            </span>
+                                        )}
+                                        {grp.p95Lat != null && (
+                                            <span className="px-2 py-0.5 rounded bg-amber-500/15 text-amber-500">
+                                                P95: {formatId(grp.p95Lat, 1)} ms
+                                            </span>
+                                        )}
+                                    </span>
+                                </summary>
+                                <div className="overflow-x-auto border-t border-zinc-200 dark:border-zinc-800">
+                                    <table className="w-full text-xs text-left">
+                                        <thead className="bg-zinc-50 dark:bg-zinc-900/60 border-b border-zinc-200 dark:border-zinc-800 text-zinc-500">
+                                            <tr>
+                                                <th className="px-3 py-2">No</th>
+                                                <th className="px-3 py-2">RSSI (dBm)</th>
+                                                <th className="px-3 py-2">Jarak (cm)</th>
+                                                <th className="px-3 py-2">LED Jarak</th>
+                                                <th className="px-3 py-2">Huruf</th>
+                                                <th className="px-3 py-2">Pola Getar</th>
+                                                <th className="px-3 py-2">Getar (ms)</th>
+                                                <th className="px-3 py-2">Infer (ms)</th>
+                                                <th className="px-3 py-2">E2E (ms)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
+                                            {grp.items.map((r, idx) => (
+                                                <tr key={r.id}>
+                                                    <td className="px-3 py-1.5 font-mono text-zinc-500">{idx + 1}</td>
+                                                    <td className="px-3 py-1.5 font-mono">{r.rssi_dbm ?? '-'}</td>
+                                                    <td className="px-3 py-1.5 font-mono">
+                                                        {r.measured_distance_cm != null ? formatId(r.measured_distance_cm, 1) : '-'}
+                                                    </td>
+                                                    <td className="px-3 py-1.5">{r.led_indicator_status ?? '-'}</td>
+                                                    <td className="px-3 py-1.5 font-semibold">{r.predicted_letter ?? '-'}</td>
+                                                    <td className="px-3 py-1.5">{r.vibration_pattern ?? '-'}</td>
+                                                    <td className="px-3 py-1.5 font-mono">
+                                                        {r.actuation_latency_ms != null ? formatId(r.actuation_latency_ms, 1) : '-'}
+                                                    </td>
+                                                    <td className="px-3 py-1.5 font-mono">
+                                                        {r.api_latency_ms != null ? formatId(r.api_latency_ms, 1) : '-'}
+                                                    </td>
+                                                    <td className="px-3 py-1.5 font-mono font-semibold">
+                                                        {r.total_e2e_ms != null ? formatId(r.total_e2e_ms, 1) : '-'}
+                                                    </td>
+                                                </tr>
+                                            ))}
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </details>
+                        ))}
                     </div>
                 )}
             </div>
