@@ -4,17 +4,9 @@ import {
     LayoutDashboard,
     Wifi,
     Sparkles,
-    Vibrate,
-    Ruler,
-    Sun,
-    Sliders,
-    Timer,
-    GitCompare,
     Gauge,
-    Package,
     ShieldCheck,
     Compass,
-    Grid3X3,
     Database,
     ArrowLeft,
 } from 'lucide-react';
@@ -26,21 +18,49 @@ import {
 } from './LabShared';
 
 export const LAB_NAV_ITEMS = [
-    { to: '/lab', label: 'Beranda Lab', icon: LayoutDashboard, end: true },
-    { to: '/lab/jaringan', label: 'Uji Jaringan & Cloud (1-5)', icon: Wifi },
-    { to: '/lab/kondisi-citra', label: 'Uji 6 Kondisi & IoT (6-11)', icon: Sparkles },
-    { to: '/lab/output', label: 'Uji Output (4.8)', icon: Vibrate },
-    { to: '/lab/jarak', label: 'Sensor Jarak (4.9)', icon: Ruler },
-    { to: '/lab/cahaya', label: 'Sensor Cahaya (4.10)', icon: Sun },
-    { to: '/lab/kalibrasi', label: 'Kalibrasi LDR', icon: Sliders },
-    { to: '/lab/latensi', label: 'Latensi t0-t3 (4.12)', icon: Timer },
-    { to: '/lab/perbandingan-jalur', label: 'Banding Jalur (4.11)', icon: GitCompare },
-    { to: '/lab/benchmark', label: 'Benchmark Cloud (4.13-14)', icon: Gauge },
-    { to: '/lab/payload', label: 'Ukuran Payload (4.15)', icon: Package },
-    { to: '/lab/keandalan', label: 'Keandalan S1-S3 (4.16)', icon: ShieldCheck },
-    { to: '/lab/panduan', label: 'Uji Panduan (4.17-18)', icon: Compass },
-    { to: '/lab/ambang', label: 'Ambang 5x4 (4.19)', icon: Grid3X3 },
-    { to: '/lab/data', label: 'Log & Data IoT', icon: Database },
+    {
+        to: '/lab',
+        label: 'Beranda Lab',
+        desc: 'Ringkasan alur pengujian Bab IV (RM3 & RM4)',
+        icon: LayoutDashboard,
+        end: true,
+    },
+    {
+        to: '/lab/panduan',
+        label: '1. Hasil Foto & IoT (Uji 1–6)',
+        desc: 'Data 192 foto (K1–K6, K5b*, K6a*) di database Railway',
+        icon: Compass,
+    },
+    {
+        to: '/lab/kondisi-citra',
+        label: '2. Ambil Foto Live (Uji 1–6)',
+        desc: 'Pengambilan foto langsung per kondisi cahaya & latar',
+        icon: Sparkles,
+    },
+    {
+        to: '/lab/benchmark',
+        label: '3. Hasil Jaringan & Cloud (Uji 7–10)',
+        desc: 'Rekap latensi WiFi Kuat/Sedang/Lemah & Hotspot (Laptop & ESP32)',
+        icon: Gauge,
+    },
+    {
+        to: '/lab/keandalan',
+        label: '4. Keandalan ESP32 (Uji 11)',
+        desc: '150 event keandalan ESP32 fisik & uji cloud tidak tersedia (S1–S3)',
+        icon: ShieldCheck,
+    },
+    {
+        to: '/lab/jaringan',
+        label: '5. Uji Jaringan Live (Uji 7–11)',
+        desc: 'Jalankan pengujian jaringan & cloud secara langsung',
+        icon: Wifi,
+    },
+    {
+        to: '/lab/data',
+        label: '6. Log & Sensor IoT',
+        desc: 'Telemetri real-time sensor jarak HC-SR04, LDR, & motor getar',
+        icon: Database,
+    },
 ];
 
 interface LabLayoutProps {

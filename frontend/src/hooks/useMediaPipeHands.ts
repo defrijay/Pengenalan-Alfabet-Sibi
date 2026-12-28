@@ -37,6 +37,7 @@ export function useMediaPipeHands({ isCameraActive, videoRef }: UseMediaPipeHand
             modelComplexity: 0,
             minDetectionConfidence: 0.5,
             minTrackingConfidence: 0.5,
+            selfieMode: true,
         });
 
         hands.onResults((results: any) => {
@@ -48,8 +49,8 @@ export function useMediaPipeHands({ isCameraActive, videoRef }: UseMediaPipeHand
                     const palmCenter = landmarks[9]; // Pangkal jari tengah
                     const wrist = landmarks[0];      // Pergelangan tangan
 
-                    // ROI Area Isyarat (koordinat normalisasi 0.0 s.d. 1.0)
-                    const isXInArea = palmCenter.x >= 0.0 && palmCenter.x <= 0.45;
+                    // ROI Area Isyarat (sisi kanan layar cermin; selfieMode=true membalik x ke 0.55..1.0)
+                    const isXInArea = palmCenter.x >= 0.55 && palmCenter.x <= 1.0;
                     const isYInArea = palmCenter.y >= 0.20 && palmCenter.y <= 0.80;
 
                     if (isXInArea && isYInArea) {
@@ -68,11 +69,16 @@ export function useMediaPipeHands({ isCameraActive, videoRef }: UseMediaPipeHand
                             currentScale = 'Ideal';
                         }
 
-                        // Simpan 21 landmark berdimensi (x, y, z) untuk dikirim ke backend GCN
+                        // Simpan 21 landmark berdimensi (x, y, z) untuk dikirim ke backend GCN.
+                        // selfieMode=true sudah membalik gambar secara horizontal sebelum deteksi MediaPipe;
+                        // tinggal kompensasi rasio aspek (width/height) agar sesuai dataset latih 1:1.
+                        const vw = videoRef.current?.videoWidth || 1280;
+                        const vh = videoRef.current?.videoHeight || 720;
+                        const aspect = vh > 0 ? vw / vh : 16 / 9;
                         activeLandmarksRef.current = landmarks.map((lm: any) => ({
-                            x: lm.x,
+                            x: lm.x * aspect,
                             y: lm.y,
-                            z: lm.z,
+                            z: lm.z * aspect,
                         }));
                         break;
                     }
