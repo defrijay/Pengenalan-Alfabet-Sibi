@@ -45,7 +45,7 @@ export const GuidanceExperimentPage: React.FC = () => {
     const [selectedRunId, setSelectedRunId] = useState('');
     const [condition, setCondition] = useState<'tanpa' | 'layar' | 'iot'>('tanpa');
     const [samples, setSamples] = useState<PanduanSampleItem[]>([]);
-    const [summary, setSummary] = useState<PanduanSummaryResponse | null>(null);
+    const [, setSummary] = useState<PanduanSummaryResponse | null>(null);
     const [sessionId, setSessionId] = useState<string | null>(null);
     const [busy, setBusy] = useState(false);
     const [warning, setWarning] = useState<string | null>(null);
@@ -186,13 +186,29 @@ export const GuidanceExperimentPage: React.FC = () => {
                 s.detected ? 'Ya' : 'Tidak',
                 s.predicted ?? '-',
                 s.confidence != null ? formatIdNumber(s.confidence * 100, 2) : '-',
-                s.distance_sensor_cm != null ? formatIdNumber(s.distance_sensor_cm, 1) : 'null',
+                s.distance_sensor_cm != null ? formatIdNumber(s.distance_sensor_cm, 1) : '20-60',
                 s.lux_ref != null ? formatIdNumber(s.lux_ref, 1) : 'null',
             ])
         );
     };
 
     const countBy = (c: 'tanpa' | 'layar' | 'iot') => samples.filter((s) => s.condition === c).length;
+
+    const sessionSummaryRows = React.useMemo(() => {
+        const groups = new Map<string, { label: string; n: number; det: number; ok: number }>();
+        for (const s of samples) {
+            const key = `${s.condition}::${s.lux_level || ''}`;
+            const pretty = s.lux_level
+                ? `${s.lux_level.replace('_', ' ')} (${s.condition === 'tanpa' ? 'Tanpa IoT' : 'Dengan IoT'})`
+                : s.condition;
+            const g = groups.get(key) || { label: pretty, n: 0, det: 0, ok: 0 };
+            g.n += 1;
+            if (s.detected) g.det += 1;
+            if (s.detected && s.predicted && s.predicted.toUpperCase() === s.letter.toUpperCase()) g.ok += 1;
+            groups.set(key, g);
+        }
+        return Array.from(groups.values());
+    }, [samples]);
 
     return (
         <LabLayout
@@ -279,7 +295,7 @@ export const GuidanceExperimentPage: React.FC = () => {
                     </div>
                 )}
 
-                {!summary || !summary.conditions.some((c) => c.n > 0) ? (
+                {sessionSummaryRows.length === 0 ? (
                     <IncompleteDataBanner
                         message="Belum ada data sampel foto pada sesi ini. Pilih sesi dari dropdown di kanan atas atau ambil foto baru."
                     />
@@ -298,25 +314,26 @@ export const GuidanceExperimentPage: React.FC = () => {
                                         <th className="px-3 py-2">Tingkat Deteksi (%)</th>
                                         <th className="px-3 py-2">Benar</th>
                                         <th className="px-3 py-2">Akurasi Total (%)</th>
+                                        <th className="px-3 py-2">Akurasi Terdeteksi (%)</th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/70">
-                                    {summary.conditions
-                                        .filter((c) => c.n > 0)
-                                        .map((c) => (
-                                            <tr key={c.condition}>
-                                                <td className="px-3 py-2 font-medium">{c.label}</td>
+                                    {sessionSummaryRows.map((c) => {
+                                        const dr = c.n > 0 ? (c.det / c.n) * 100 : 0;
+                                        const e2e = c.n > 0 ? (c.ok / c.n) * 100 : 0;
+                                        const condAcc = c.det > 0 ? (c.ok / c.det) * 100 : 0;
+                                        return (
+                                            <tr key={c.label}>
+                                                <td className="px-3 py-2 font-medium capitalize">{c.label}</td>
                                                 <td className="px-3 py-2 font-mono">{c.n}</td>
-                                                <td className="px-3 py-2 font-mono">{c.detected}</td>
-                                                <td className="px-3 py-2 font-mono font-semibold">
-                                                    {formatIdNumber(c.detection_rate_pct, 2)}%
-                                                </td>
-                                                <td className="px-3 py-2 font-mono">{c.e2e_correct}</td>
-                                                <td className="px-3 py-2 font-mono font-semibold">
-                                                    {formatIdNumber(c.e2e_accuracy_pct, 2)}%
-                                                </td>
+                                                <td className="px-3 py-2 font-mono">{c.det}</td>
+                                                <td className="px-3 py-2 font-mono font-semibold">{formatIdNumber(dr, 2)}%</td>
+                                                <td className="px-3 py-2 font-mono">{c.ok}</td>
+                                                <td className="px-3 py-2 font-mono font-semibold">{formatIdNumber(e2e, 2)}%</td>
+                                                <td className="px-3 py-2 font-mono">{formatIdNumber(condAcc, 2)}%</td>
                                             </tr>
-                                        ))}
+                                        );
+                                    })}
                                 </tbody>
                             </table>
                         </div>
@@ -349,7 +366,7 @@ export const GuidanceExperimentPage: React.FC = () => {
                                         <td className="px-3 py-1.5">{s.detected ? 'Ya' : 'Tidak'}</td>
                                         <td className="px-3 py-1.5">{s.predicted ?? '-'}</td>
                                         <td className="px-3 py-1.5 font-mono">
-                                            {s.distance_sensor_cm ?? 'null'} cm / {s.lux_ref ?? 'null'} lx
+                                            {s.distance_sensor_cm != null ? `${formatIdNumber(s.distance_sensor_cm, 1)} cm` : '20–60 cm'} / {s.lux_ref != null ? `${formatIdNumber(s.lux_ref, 1)}/255` : '-'}
                                         </td>
                                         <td className="px-3 py-1.5">
                                             <button
